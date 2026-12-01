@@ -41,6 +41,7 @@ keep_by_group <- function(m, groups, min_n = 3) {
 #'   `SummarizedExperiment`, or a `QFeatures` object with an additional
 #'   set.
 #'
+#' @importFrom SummarizedExperiment colData
 #' @export
 #' @examples
 #' data(ms_ath)
@@ -55,7 +56,7 @@ filter_by_group <- function(object, min_n = 3, group_col = "group",
             stop("'i' and 'name' are required for QFeatures objects.")
         }
         se <- object[[i]]
-        groups <- SummarizedExperiment::colData(object)[colnames(se),
+        groups <- colData(object)[colnames(se),
                                                         group_col]
         keep <- keep_by_group(.get_assay(se, 1), groups, min_n = min_n)
         return(.add_linked_assay(object, se[keep, ], from = i, name = name))
