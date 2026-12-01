@@ -1,0 +1,8 @@
+bibentry(
+    bibtype = "Manual",
+    title = "pi3kit: Toolkit for Multi-Omics Analyses of Polyploidy in the PI3 Consortium",
+    author = person("Fabricio", "Almeida-Silva"),
+    year = format(Sys.Date(), "%Y"),
+    note = paste("R package version", utils::packageVersion("pi3kit")),
+    url = "https://github.com/PolyploidyBII/pi3kit"
+)
