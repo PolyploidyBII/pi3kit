@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+docs/
+*.tar.gz
+pi3kit.Rcheck/
+vignettes/*.html
+vignettes/*_cache/
+vignettes/*_files/
+*.Rproj
