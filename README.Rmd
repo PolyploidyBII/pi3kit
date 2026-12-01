@@ -44,5 +44,7 @@ BiocManager::install("PolyploidyBII/pi3kit")
 - **Differential abundance/expression** with limma and DESeq2, with a common
   tidy output, and **differential detection** tests.
 - **Enrichment** (ORA, GSEA, fry), **metabolomics** helpers (from features
-  to compounds), **annotation** builders (PLAZA, KEGG, BioCyc/PlantCyc),
-  and **plots**.
+  to compounds), and **plots**.
+
+Functional annotation for PI3 model species is available in the companion
+data package [pi3db](https://github.com/PolyploidyBII/pi3db).
