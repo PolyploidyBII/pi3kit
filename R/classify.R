@@ -2,12 +2,9 @@
 #' Levels of differential abundance classes
 #'
 #' @return A character vector with the levels of the `da_class` column
-#'   created by [add_da_classes()].
-#'
-#' @export
-#' @examples
-#' da_levels()
-da_levels <- function() {
+#'   created by .add_da_classes().
+#' @noRd
+.da_levels <- function() {
     c("Up (P + FC)", "Up (P; small FC)", "Down (P; small FC)",
       "Down (P + FC)", "Unchanged")
 }
@@ -18,11 +15,8 @@ da_levels <- function() {
 #'   differential abundance classes (`da`), criteria (`criterion`),
 #'   detection changes (`detection`), directions (`direction`), and
 #'   diverging scales (`diverging`: low, mid, high).
-#'
-#' @export
-#' @examples
-#' pi3_palettes()$da
-pi3_palettes <- function() {
+#' @noRd
+.pi3_palettes <- function() {
     list(
         da = c(
             "Up (P + FC)" = "firebrick", "Up (P; small FC)" = "#F4A3A3",
@@ -61,15 +55,11 @@ pi3_palettes <- function() {
 #'     missing `padj` are 'Unchanged').
 #'   - `regulation_fc` (character): 'Up', 'Down', or 'Unchanged', based on
 #'     `padj` < `alpha` and |`logFC`| >= `lfc`.
-#'   - `da_class` (factor): combined class, with levels [da_levels()].
+#'   - `da_class` (factor): combined class, with levels .da_levels().
 #'
 #'   Existing columns with these names are replaced.
-#'
-#' @export
-#' @examples
-#' df <- data.frame(logFC = c(2, 0.2, -1, 0), padj = c(0.01, 0.01, 0.2, 1))
-#' add_da_classes(df)
-add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
+#' @noRd
+.add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
     sig <- !is.na(stats$padj) & stats$padj < alpha
     reg <- ifelse(sig & stats$logFC > 0, "Up",
                   ifelse(sig & stats$logFC < 0, "Down", "Unchanged"))
@@ -81,7 +71,7 @@ add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
                          "Unchanged"))
     stats$regulation <- reg
     stats$regulation_fc <- reg_fc
-    stats$da_class <- factor(cls, levels = da_levels())
+    stats$da_class <- factor(cls, levels = .da_levels())
     stats
 }
 
@@ -91,8 +81,9 @@ add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
 #' and 'P + FC' counts those that also pass the fold change cut-off, so
 #' 'P + FC' is always a subset of 'P only'.
 #'
-#' @param da_stats A data frame created by [add_da_classes()] (e.g., the
-#'   output of [fit_limma()] or [fit_deseq2()]).
+#' @param da_stats A data frame of DA statistics, e.g., the output of
+#'   [fit_limma()] or [fit_deseq2()] (columns `regulation` and
+#'   `regulation_fc` are required).
 #' @param by Grouping columns. Columns not present in `da_stats` are
 #'   ignored.
 #'
@@ -108,10 +99,9 @@ add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
 #'
 #' @export
 #' @examples
-#' df <- data.frame(
-#'     contrast = "A", logFC = c(2, 0.2, -1, 0), padj = c(0.01, 0.01, 0.01, 1)
-#' )
-#' count_da(add_da_classes(df))
+#' se <- sim_se()
+#' res <- fit_limma(se, pairwise_contrasts(levels(se$group), ref = "D1"))
+#' count_da(res)
 count_da <- function(da_stats, by = c("dataset", "contrast")) {
     by <- intersect(by, colnames(da_stats))
     da_stats <- as.data.frame(da_stats)

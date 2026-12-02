@@ -23,15 +23,23 @@ fit_limma(
 \arguments{
 \item{se}{A \code{SummarizedExperiment} object with log-scale abundances.}
 
-\item{contrasts}{Named character vector of contrasts (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).}
+\item{contrasts}{Named character vector of contrasts: linear
+combinations of group levels (e.g., \code{"Tetraploid_1 - Diploid"}, or
+\code{"(Tetraploid_1 + Tetraploid_2) / 2 - Diploid"}), named by contrast
+labels (e.g., \code{"T1 vs D"}). Group names that are not syntactic (e.g.,
+\code{"2x_2C"}) can be used as they are, or quoted with backticks. See
+\code{\link[=pairwise_contrasts]{pairwise_contrasts()}} and \code{\link[=ploidy_contrast]{ploidy_contrast()}}.}
 
 \item{assay}{Assay name or index.}
 
 \item{group_col}{Name of the colData column with groups.}
 
-\item{weights}{Weighting strategy (see \code{\link[=estimate_weights]{estimate_weights()}}) or a
-numeric vector of sample weights.}
+\item{weights}{Weighting strategy for limma sample weights
+(estimated with \code{\link[limma:arrayWeights]{limma::arrayWeights()}}): \code{"none"} (all weights = 1),
+\code{"sample"} (one variance parameter per sample), or the name of a
+colData column (one variance parameter per level of that variable,
+e.g., \code{"group"} or \code{"ploidy"}). Alternatively, a numeric vector of
+sample weights.}
 
 \item{block_cols}{Optional colData columns with fixed blocking effects.}
 
@@ -44,8 +52,8 @@ contrasts are tested.}
 
 \item{trend, robust}{Passed to \code{\link[limma:ebayes]{limma::eBayes()}}.}
 
-\item{lfc, alpha}{Fold change and adjusted P-value cut-offs (see
-\code{\link[=add_da_classes]{add_da_classes()}}).}
+\item{lfc, alpha}{Log2 fold change and adjusted P-value cut-offs
+used to classify features (see Value).}
 
 \item{adjust}{Multiple testing correction method (see
 \code{\link[stats:p.adjust]{stats::p.adjust()}}).}
@@ -67,12 +75,14 @@ contrast.
 \code{padj} < \code{alpha} only.
 \item \code{regulation_fc} (character): 'Up', 'Down', or 'Unchanged', based on
 \code{padj} < \code{alpha} and |\code{logFC}| >= \code{lfc}.
-\item \code{da_class} (factor): combined class, with levels \code{\link[=da_levels]{da_levels()}}.
+\item \code{da_class} (factor): combined class: 'Up (P + FC)',
+'Up (P; small FC)', 'Down (P; small FC)', 'Down (P + FC)', or
+'Unchanged'.
 }
 }
 \description{
 Models include one mean per group (\code{~ 0 + group}), optional fixed
-blocking effects, sample weights (see \code{\link[=estimate_weights]{estimate_weights()}}), and,
+blocking effects, sample weights (see \code{weights}), and,
 optionally, a random block effect estimated with
 \code{\link[limma:dupcor]{limma::duplicateCorrelation()}} (e.g., fractions from the same plant).
 Prior variances are intensity-dependent (\code{trend = TRUE}) and robust by

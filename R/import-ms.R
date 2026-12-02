@@ -38,7 +38,7 @@
 #'
 #' @param mat Abundance matrix or data frame (features x samples).
 #' @param rowdata Data frame of feature metadata (one row per feature).
-#'   Column names are cleaned with [clean_names()].
+#'   Column names are cleaned with .clean_names().
 #' @param coldata Optional data frame of sample metadata. If `NULL`, a
 #'   data frame with sample IDs only is created.
 #' @param sample_ids Sample IDs of the columns of `mat`.
@@ -52,14 +52,8 @@
 #' @importFrom S4Vectors DataFrame
 #' @importFrom stats setNames
 #' @importFrom SummarizedExperiment SummarizedExperiment
-#' @export
-#' @examples
-#' mat <- matrix(1:6, nrow = 2, dimnames = list(NULL, c("s2", "s1", "s3")))
-#' cd <- data.frame(sample_id = c("s1", "s2", "s3"), group = c("A", "A", "B"))
-#' se <- make_ms_se(mat, data.frame(Protein.Group = c("P1", "P2")), cd,
-#'     feature_ids = c("P1", "P2"))
-#' SummarizedExperiment::assay(se)
-make_ms_se <- function(mat, rowdata = NULL, coldata = NULL,
+#' @noRd
+.make_ms_se <- function(mat, rowdata = NULL, coldata = NULL,
                        sample_ids = colnames(mat),
                        feature_ids = rownames(mat),
                        sample_id_col = "sample_id",
@@ -99,7 +93,7 @@ make_ms_se <- function(mat, rowdata = NULL, coldata = NULL,
     dimnames(mat) <- list(as.character(feature_ids), rn)
     if (is.null(rowdata)) rowdata <- data.frame(row.names = rownames(mat))
     rowdata <- as.data.frame(rowdata, check.names = FALSE)
-    names(rowdata) <- make.unique(clean_names(names(rowdata)), sep = "_")
+    names(rowdata) <- make.unique(.clean_names(names(rowdata)), sep = "_")
     rownames(rowdata) <- rownames(mat)
     SummarizedExperiment(
         assays = setNames(list(mat), assay_name),
@@ -120,7 +114,9 @@ make_ms_se <- function(mat, rowdata = NULL, coldata = NULL,
 #' @param sample_pattern Regular expression (Perl-compatible) matching
 #'   sample columns.
 #' @param coldata Optional data frame of sample metadata, with sample IDs
-#'   in column `sample_id_col` (see [make_ms_se()]).
+#'   in column `sample_id_col`. Sample columns are matched to rows of
+#'   `coldata` by sample ID, and reordered to follow `coldata`. If `NULL`,
+#'   a data frame with sample IDs only is created.
 #' @param id_col Optional column with feature IDs. If `NULL`, IDs are row
 #'   numbers.
 #' @param prefix Optional prefix for feature IDs (e.g., `"pos"`).
@@ -129,9 +125,13 @@ make_ms_se <- function(mat, rowdata = NULL, coldata = NULL,
 #' @param skip Number of lines to skip before the header.
 #' @param sheet Sheet (Excel files).
 #' @param na Strings interpreted as missing values.
-#' @inheritParams make_ms_se
+#' @param sample_id_col Column of `coldata` with sample IDs.
+#' @param assay_name Name of the assay.
 #'
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]).
+#' @return A `SummarizedExperiment` object with abundances in assay
+#'   `assay_name`, cleaned feature metadata column names in rowData
+#'   (lower case, with underscores), and `coldata` in colData. Column names
+#'   are the row names of `coldata` (if any) or sample IDs.
 #'
 #' @export
 #' @examples
@@ -154,7 +154,7 @@ read_ms_table <- function(file, sample_pattern, coldata = NULL,
     fid <- if (is.null(id_col)) seq_len(nrow(dat)) else dat[[id_col]]
     if (is.null(id_col)) fid <- sprintf("%05d", fid)
     if (!is.null(prefix)) fid <- paste(prefix, fid, sep = "_")
-    make_ms_se(
+    .make_ms_se(
         dat[, scols, drop = FALSE], dat[, meta_cols, drop = FALSE],
         coldata = coldata, sample_ids = ids, feature_ids = fid,
         sample_id_col = sample_id_col, assay_name = assay_name
@@ -172,7 +172,7 @@ read_ms_table <- function(file, sample_pattern, coldata = NULL,
 #'   group matrices; `"Precursor.Id"` for precursor matrices).
 #'
 #' @param ... Additional arguments passed to [read_ms_table()].
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]).
+#' @return A `SummarizedExperiment` object (see [read_ms_table()]).
 #'
 #' @export
 #' @examples
@@ -238,7 +238,7 @@ read_diann_report <- function(file, coldata = NULL, qvalue = 0.01,
         "Run", quantity, "Q.Value", "Lib.PG.Q.Value"
     ))]
     rd <- rd[match(prec, rd$Precursor.Id), ]
-    make_ms_se(mat, rd, coldata = coldata, sample_ids = ids,
+    .make_ms_se(mat, rd, coldata = coldata, sample_ids = ids,
                feature_ids = prec, sample_id_col = sample_id_col)
 }
 
@@ -252,7 +252,7 @@ read_diann_report <- function(file, coldata = NULL, qvalue = 0.01,
 #' @inheritParams read_ms_table
 #'
 #' @param ... Additional arguments passed to [read_ms_table()].
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]), with
+#' @return A `SummarizedExperiment` object (see [read_ms_table()]), with
 #'   feature IDs '<prefix>_<Alignment ID>'.
 #'
 #' @export
@@ -287,7 +287,7 @@ read_msdial <- function(file, sample_pattern, coldata = NULL,
 #' @inheritParams read_ms_table
 #'
 #' @param ... Additional arguments passed to [read_ms_table()].
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]).
+#' @return A `SummarizedExperiment` object (see [read_ms_table()]).
 #'
 #' @export
 #' @examples
@@ -308,7 +308,7 @@ read_compound_discoverer <- function(file, coldata = NULL,
 #' @inheritParams read_ms_table
 #'
 #' @param ... Additional arguments passed to [read_ms_table()].
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]).
+#' @return A `SummarizedExperiment` object (see [read_ms_table()]).
 #'
 #' @export
 #' @examples
@@ -351,7 +351,7 @@ clean_library_name <- function(x) {
 #' @param prefix Prefix of feature IDs.
 #' @param sample_id_col Column of `coldata` with sample IDs.
 #'
-#' @return A `SummarizedExperiment` object (see [make_ms_se()]), with
+#' @return A `SummarizedExperiment` object (see [read_ms_table()]), with
 #'   rowData columns `component`, `mz`, `rt`, `expected_rt`, `adduct`,
 #'   `library_score`, and `library_hit`.
 #'
@@ -385,7 +385,7 @@ read_sciex <- function(file, sample_pattern, coldata = NULL,
     mat <- matrix(NA_real_, nrow(rd), length(ids))
     mat[cbind(match(dat[["Component Name"]], rd$component),
               match(dat$snum, ids))] <- as.numeric(dat$Area)
-    make_ms_se(mat, rd, coldata = coldata, sample_ids = ids,
+    .make_ms_se(mat, rd, coldata = coldata, sample_ids = ids,
                feature_ids = sprintf("%s_%04d", prefix, seq_len(nrow(rd))),
                sample_id_col = sample_id_col)
 }

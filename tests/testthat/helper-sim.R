@@ -1,7 +1,7 @@
 # Small simulated data sets used across tests
 se_sim <- sim_se(n_features = 200, prop_na = 0.1)
 # Features observed in all groups (avoids 'Partial NA coefficients' warnings)
-nobs_sim <- n_obs_by_group(SummarizedExperiment::assay(se_sim), se_sim$group)
+nobs_sim <- .n_obs_by_group(SummarizedExperiment::assay(se_sim), se_sim$group)
 se_sim <- se_sim[rowSums(nobs_sim == 0) == 0, ]
 cons_sim <- c(
     pairwise_contrasts(levels(se_sim$group), ref = "D1"),

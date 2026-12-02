@@ -25,7 +25,7 @@
 #' @param se A `SummarizedExperiment` object, with `NA` for missing
 #'   values.
 #' @param contrasts Named character vector of contrasts (see
-#'   [make_contrast_matrix()]).
+#'   [fit_limma()]).
 #' @param assay Assay name or index.
 #' @param group_col Name of the colData column with groups.
 #' @param min_n Minimum number of detections for the on/off rule.
@@ -64,11 +64,11 @@ test_detection <- function(se, contrasts, assay = 1, group_col = "group",
     det <- det[rowSums(!det) > 0, , drop = FALSE]
     group <- as.character(.get_factor(se, group_col))
     str <- if (!is.null(strata)) .get_factor(se, strata)
-    cmat <- make_contrast_matrix(contrasts, levels(.get_factor(se,
+    cmat <- .make_contrast_matrix(contrasts, levels(.get_factor(se,
                                                                 group_col)))
 
     res <- lapply(colnames(cmat), function(x) {
-        g <- contrast_groups(cmat, x)
+        g <- .contrast_groups(cmat, x)
         it <- group %in% g$test
         ir <- group %in% g$ref
         nt <- rowSums(det[, it, drop = FALSE])

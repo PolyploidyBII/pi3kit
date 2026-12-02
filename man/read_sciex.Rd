@@ -25,7 +25,7 @@ extract sample IDs from the 'Sample Name' column.}
 \item{sample_id_col}{Column of \code{coldata} with sample IDs.}
 }
 \value{
-A \code{SummarizedExperiment} object (see \code{\link[=make_ms_se]{make_ms_se()}}), with
+A \code{SummarizedExperiment} object (see \code{\link[=read_ms_table]{read_ms_table()}}), with
 rowData columns \code{component}, \code{mz}, \code{rt}, \code{expected_rt}, \code{adduct},
 \code{library_score}, and \code{library_hit}.
 }

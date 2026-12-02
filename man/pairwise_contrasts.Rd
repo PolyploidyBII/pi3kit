@@ -19,8 +19,8 @@ group levels (e.g., \code{c(Tetraploid_1 = "T1")}), used in contrast names.}
 \item{sep}{Separator between groups in contrast names.}
 }
 \value{
-A named character vector of contrast expressions (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).
+A named character vector of contrast expressions (see the
+\code{contrasts} argument of \code{\link[=fit_limma]{fit_limma()}}).
 }
 \description{
 Pairwise contrasts between groups

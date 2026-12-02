@@ -19,10 +19,10 @@ the experimental units compared in contrasts (e.g., lines,
 genotype x ploidy combinations), and usually a ploidy variable
 (default column: \code{ploidy}).
 \item Contrasts are specified as named character vectors of
-expressions over group levels (see \code{\link{make_contrast_matrix}}).
+expressions over group levels (see \code{\link{fit_limma}}).
 \item Differential expression/abundance functions
 (\code{\link{fit_limma}}, \code{\link{fit_deseq2}}) return tidy
-statistics with a common schema (see \code{\link{add_da_classes}}).
+statistics with a common schema (see \code{\link{fit_limma}}).
 }
 }
 

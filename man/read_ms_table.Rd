@@ -25,7 +25,9 @@ read_ms_table(
 sample columns.}
 
 \item{coldata}{Optional data frame of sample metadata, with sample IDs
-in column \code{sample_id_col} (see \code{\link[=make_ms_se]{make_ms_se()}}).}
+in column \code{sample_id_col}. Sample columns are matched to rows of
+\code{coldata} by sample ID, and reordered to follow \code{coldata}. If \code{NULL},
+a data frame with sample IDs only is created.}
 
 \item{id_col}{Optional column with feature IDs. If \code{NULL}, IDs are row
 numbers.}
@@ -46,7 +48,10 @@ are not sample columns.}
 \item{assay_name}{Name of the assay.}
 }
 \value{
-A \code{SummarizedExperiment} object (see \code{\link[=make_ms_se]{make_ms_se()}}).
+A \code{SummarizedExperiment} object with abundances in assay
+\code{assay_name}, cleaned feature metadata column names in rowData
+(lower case, with underscores), and \code{coldata} in colData. Column names
+are the row names of \code{coldata} (if any) or sample IDs.
 }
 \description{
 Generic reader for tables with one row per feature, feature metadata

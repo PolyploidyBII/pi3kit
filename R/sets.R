@@ -13,16 +13,8 @@
 #' @param prefix Optional prefix for set names (e.g., 'Proteome').
 #'
 #' @return A named list of character vectors.
-#'
-#' @export
-#' @examples
-#' df <- data.frame(
-#'     feature = c("a", "b", "a", "c"), contrast = c("A", "A", "B", "B"),
-#'     direction = c("Up", "Down", "Up", "Up")
-#' )
-#' make_sets(df, "feature")
-#' make_sets(df, "feature", directional = FALSE)
-make_sets <- function(df, id, contrast = "contrast", direction = "direction",
+#' @noRd
+.make_sets <- function(df, id, contrast = "contrast", direction = "direction",
                       directional = TRUE, prefix = NULL) {
     if (nrow(df) == 0) return(list())
     lab <- as.character(df[[contrast]])
@@ -35,15 +27,12 @@ make_sets <- function(df, id, contrast = "contrast", direction = "direction",
 #'
 #' @param contrasts Contrast names, in the desired order.
 #' @param directional Logical indicating whether set names include
-#'   directions (see [make_sets()]).
+#'   directions (see .make_sets()).
 #' @param prefix Optional prefix(es) of set names.
 #'
 #' @return A character vector of set names.
-#'
-#' @export
-#' @examples
-#' set_order(c("A", "B"))
-set_order <- function(contrasts, directional = TRUE, prefix = NULL) {
+#' @noRd
+.set_order <- function(contrasts, directional = TRUE, prefix = NULL) {
     s <- if (directional) {
         as.vector(rbind(paste0(contrasts, "_up"), paste0(contrasts, "_down")))
     } else {

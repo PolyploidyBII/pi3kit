@@ -18,7 +18,9 @@ read_compound_discoverer(
 \item{file}{Path to a delimited text (TSV, CSV) or Excel file.}
 
 \item{coldata}{Optional data frame of sample metadata, with sample IDs
-in column \code{sample_id_col} (see \code{\link[=make_ms_se]{make_ms_se()}}).}
+in column \code{sample_id_col}. Sample columns are matched to rows of
+\code{coldata} by sample ID, and reordered to follow \code{coldata}. If \code{NULL},
+a data frame with sample IDs only is created.}
 
 \item{sample_pattern}{Regular expression (Perl-compatible) matching
 sample columns.}
@@ -32,7 +34,7 @@ sample columns.}
 \item{...}{Additional arguments passed to \code{\link[=read_ms_table]{read_ms_table()}}.}
 }
 \value{
-A \code{SummarizedExperiment} object (see \code{\link[=make_ms_se]{make_ms_se()}}).
+A \code{SummarizedExperiment} object (see \code{\link[=read_ms_table]{read_ms_table()}}).
 }
 \description{
 Read Compound Discoverer results

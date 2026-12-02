@@ -14,7 +14,7 @@
 #' of polyploids.
 #'
 #' @param se A `SummarizedExperiment` object with log-scale abundances.
-#' @param design A design matrix (see [make_design()]).
+#' @param design A design matrix (see .make_design()).
 #' @param strategy Weighting strategy (see Description).
 #' @param assay Assay name or index.
 #'
@@ -22,11 +22,8 @@
 #'
 #' @importFrom limma arrayWeights
 #' @importFrom stats setNames
-#' @export
-#' @examples
-#' se <- sim_se()
-#' estimate_weights(se, make_design(se), strategy = "group")
-estimate_weights <- function(se, design, strategy = "group", assay = 1) {
+#' @noRd
+.estimate_weights <- function(se, design, strategy = "group", assay = 1) {
     m <- .get_assay(se, assay)
     w <- if (identical(strategy, "none")) {
         rep(1, ncol(m))
@@ -86,7 +83,7 @@ check_weights <- function(se, assay = 1, group_col = "group",
     ploidy <- .get_factor(se, ploidy_col)
     if (is.null(test)) test <- tail(levels(ploidy), 1)
     if (is.null(ref)) ref <- levels(ploidy)[1]
-    design <- make_design(se, group_col)
+    design <- .make_design(se, group_col)
 
     w_ploidy <- arrayWeights(m, design, var.group = ploidy)
     w_group <- arrayWeights(m, design, var.group = group)
@@ -115,12 +112,8 @@ check_weights <- function(se, assay = 1, group_col = "group",
 #'   features without residual degrees of freedom).
 #'
 #' @importFrom stats lm.wfit
-#' @export
-#' @examples
-#' se <- sim_se()
-#' m <- SummarizedExperiment::assay(se)
-#' sum(reml_loglik(m, make_design(se), rep(1, ncol(m))), na.rm = TRUE)
-reml_loglik <- function(m, design, w) {
+#' @noRd
+.reml_loglik <- function(m, design, w) {
     vapply(seq_len(nrow(m)), function(i) {
         o <- !is.na(m[i, ])
         X <- design[o, , drop = FALSE]
@@ -148,11 +141,8 @@ reml_loglik <- function(m, design, w) {
 #'   mirrored splits).
 #'
 #' @importFrom utils combn
-#' @export
-#' @examples
-#' replicate_splits(3)
-#' replicate_splits(4)
-replicate_splits <- function(n) {
+#' @noRd
+.replicate_splits <- function(n) {
     if (n < 2) return(list())
     sp <- combn(n, floor(n / 2), simplify = FALSE)
     if (n %% 2 == 0) sp <- sp[vapply(sp, function(x) 1 %in% x, logical(1))]
@@ -164,7 +154,7 @@ replicate_splits <- function(n) {
 #' @noRd
 .null_pvals_limma <- function(se2, assay, w, block_cols, trend, robust) {
     m <- .get_assay(se2, assay)
-    d <- make_design(se2, ".null_group", block_cols)
+    d <- .make_design(se2, ".null_group", block_cols)
     fit <- withCallingHandlers(
         lmFit(m, d, weights = w),
         warning = function(w) {
@@ -173,7 +163,7 @@ replicate_splits <- function(n) {
             }
         }
     )
-    cm <- make_contrast_matrix(c(AvsB = "A - B"), d)
+    cm <- .make_contrast_matrix(c(AvsB = "A - B"), d)
     fit <- .ebayes(contrasts.fit(fit, cm), trend = trend,
                    robust = robust)
     fit$p.value[, 1]
@@ -181,8 +171,9 @@ replicate_splits <- function(n) {
 
 #' Calibration of P-values under the null hypothesis
 #'
-#' Each group is split into all possible sets of replicates (see
-#' [replicate_splits()]); the two halves are coded as separate groups ('A'
+#' Each group is split into all possible pairs of halves of its
+#' replicates (e.g., for 3 replicates: 1 vs 2-3, 2 vs 1-3, and 3 vs 1-2);
+#' the two halves are coded as separate groups ('A'
 #' and 'B'), and A vs B is tested (null contrasts, since replicates come
 #' from the same group). With a well-specified model, the proportion of
 #' P < `alpha` (false positive rate, FPR) should be close to `alpha` in
@@ -203,7 +194,7 @@ replicate_splits <- function(n) {
 #' @return A data frame with one row per group and replicate split, with
 #'   columns:
 #'   - `group` (character): group.
-#'   - `split` (integer): split index (see [replicate_splits()]).
+#'   - `split` (integer): split index.
 #'   - `n_tested` (integer): number of features with P-values.
 #'   - `fpr` (numeric): proportion of P-values < `alpha` (false positive
 #'     rate).
@@ -211,7 +202,8 @@ replicate_splits <- function(n) {
 #' @export
 #' @examples
 #' se <- sim_se()
-#' null_calibration(se)
+#' cal <- null_calibration(se)
+#' tapply(cal$fpr, cal$group, mean)
 null_calibration <- function(se, assay = 1, weights = NULL,
                              group_col = "group", block_cols = NULL,
                              alpha = 0.05, trend = TRUE, robust = TRUE,
@@ -226,7 +218,7 @@ null_calibration <- function(se, assay = 1, weights = NULL,
     }
     res <- lapply(levels(group), function(G) {
         idx <- which(g == G)
-        splits <- replicate_splits(length(idx))
+        splits <- .replicate_splits(length(idx))
         lapply(seq_along(splits), function(k) {
             g2 <- g
             g2[idx[splits[[k]]]] <- "A"
@@ -245,12 +237,17 @@ null_calibration <- function(se, assay = 1, weights = NULL,
 
 #' Compare limma weighting strategies
 #'
-#' Strategies are compared with model fit (summed REML log-likelihood, AIC,
-#' and BIC; see [reml_loglik()]) and calibration of P-values under the null
-#' (see [null_calibration()]).
+#' Strategies are compared with model fit and calibration of P-values
+#' under the null hypothesis (see [null_calibration()]). Model fit is the
+#' REML log-likelihood of feature-wise weighted linear models
+#' (y ~ N(Xb, s2 / w), using observed values only, with s2 profiled out),
+#' summed across features. Since weights are shared across features, AIC
+#' and BIC penalize each strategy for its number of variance parameters
+#' (BIC uses the number of features as sample size).
 #'
 #' @param se A `SummarizedExperiment` object with log-scale abundances.
-#' @param strategies Weighting strategies (see [estimate_weights()]).
+#' @param strategies Weighting strategies (see the `weights` argument of
+#'   [fit_limma()]).
 #' @param assay Assay name or index.
 #' @param group_col Name of the colData column with groups.
 #' @param block_cols Optional blocking variables (fixed effects).
@@ -285,7 +282,7 @@ compare_weights <- function(se, strategies = c("none", "ploidy", "group",
                             assay = 1, group_col = "group",
                             block_cols = NULL, alpha = 0.05) {
     m <- .get_assay(se, assay)
-    design <- make_design(se, group_col, block_cols)
+    design <- .make_design(se, group_col, block_cols)
     n_par <- vapply(strategies, function(s) {
         if (s == "none") return(0)
         if (s == "sample") return(ncol(m) - 1)
@@ -293,8 +290,8 @@ compare_weights <- function(se, strategies = c("none", "ploidy", "group",
     }, numeric(1))
 
     res <- lapply(strategies, function(s) {
-        w <- estimate_weights(se, design, strategy = s, assay = assay)
-        ll <- sum(reml_loglik(m, design, w), na.rm = TRUE)
+        w <- .estimate_weights(se, design, strategy = s, assay = assay)
+        ll <- sum(.reml_loglik(m, design, w), na.rm = TRUE)
         cal <- null_calibration(
             se, assay = assay, weights = w, group_col = group_col,
             block_cols = block_cols, alpha = alpha

@@ -8,12 +8,8 @@
 #'
 #' @return A logical vector indicating features with >= `min_n`
 #'   non-missing values in at least one group.
-#'
-#' @export
-#' @examples
-#' m <- matrix(c(1, NA, NA, 2, 3, 4, NA, NA, NA, NA, 1, 2), nrow = 2)
-#' keep_by_group(m, groups = rep(c("A", "B"), each = 3), min_n = 2)
-keep_by_group <- function(m, groups, min_n = 3) {
+#' @noRd
+.keep_by_group <- function(m, groups, min_n = 3) {
     stopifnot(ncol(m) == length(groups))
     groups <- factor(groups)
     obs <- !is.na(m)
@@ -58,11 +54,11 @@ filter_by_group <- function(object, min_n = 3, group_col = "group",
         se <- object[[i]]
         groups <- colData(object)[colnames(se),
                                                         group_col]
-        keep <- keep_by_group(.get_assay(se, 1), groups, min_n = min_n)
+        keep <- .keep_by_group(.get_assay(se, 1), groups, min_n = min_n)
         return(.add_linked_assay(object, se[keep, ], from = i, name = name))
     }
     groups <- .get_factor(object, group_col)
-    keep <- keep_by_group(.get_assay(object, assay), groups, min_n = min_n)
+    keep <- .keep_by_group(.get_assay(object, assay), groups, min_n = min_n)
     object[keep, ]
 }
 

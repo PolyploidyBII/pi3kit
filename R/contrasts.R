@@ -41,17 +41,8 @@
 #'   `groups` (original group levels, named by coefficient names).
 #'
 #' @importFrom stats as.formula model.matrix setNames
-#' @export
-#' @examples
-#' se <- SummarizedExperiment::SummarizedExperiment(
-#'     assays = list(x = matrix(rnorm(24), ncol = 6)),
-#'     colData = data.frame(
-#'         group = rep(c("2x", "4x"), each = 3), batch = rep(1:3, 2)
-#'     )
-#' )
-#' make_design(se)
-#' make_design(se, block_cols = "batch")
-make_design <- function(se, group_col = "group", block_cols = NULL) {
+#' @noRd
+.make_design <- function(se, group_col = "group", block_cols = NULL) {
     group <- .get_factor(se, group_col)
     lv <- levels(group)
     df <- data.frame(.group = group)
@@ -80,7 +71,7 @@ make_design <- function(se, group_col = "group", block_cols = NULL) {
 #'   are used as contrast labels (e.g., `"T1 vs D1"`). If unnamed, the
 #'   expressions are used as names.
 #' @param levels Character vector of group levels, or a design matrix
-#'   created with [make_design()] (rows for additional coefficients, such
+#'   created with .make_design() (rows for additional coefficients, such
 #'   as blocks, are filled with zeros).
 #'
 #' @return A numeric matrix (coefficients x contrasts), with attribute
@@ -88,13 +79,8 @@ make_design <- function(se, group_col = "group", block_cols = NULL) {
 #'
 #' @importFrom limma makeContrasts
 #' @importFrom stats setNames
-#' @export
-#' @examples
-#' lv <- c("D1", "D2", "T1", "T2")
-#' make_contrast_matrix(
-#'     c("T1 vs D1" = "T1 - D1", All = "(T1 + T2) / 2 - (D1 + D2) / 2"), lv
-#' )
-make_contrast_matrix <- function(contrasts, levels) {
+#' @noRd
+.make_contrast_matrix <- function(contrasts, levels) {
 
     if(is.matrix(levels)) {
         groups <- attr(levels, "groups")
@@ -132,8 +118,8 @@ make_contrast_matrix <- function(contrasts, levels) {
 #'   group levels (e.g., `c(Tetraploid_1 = "T1")`), used in contrast names.
 #' @param sep Separator between groups in contrast names.
 #'
-#' @return A named character vector of contrast expressions (see
-#'   [make_contrast_matrix()]).
+#' @return A named character vector of contrast expressions (see the
+#'   `contrasts` argument of [fit_limma()]).
 #'
 #' @importFrom utils combn
 #' @export
@@ -175,8 +161,8 @@ pairwise_contrasts <- function(levels, ref = NULL, labels = NULL,
 #'   ploidy levels. Groups must be nested in ploidy levels.
 #' @param name Name of the contrast.
 #'
-#' @return A named character vector of length 1 (see
-#'   [make_contrast_matrix()]).
+#' @return A named character vector of length 1 (see the `contrasts`
+#'   argument of [fit_limma()]).
 #'
 #' @importFrom stats setNames
 #' @export
@@ -210,18 +196,15 @@ ploidy_contrast <- function(se, test, ref, group_col = "group",
 
 #' Groups involved in a contrast
 #'
-#' @param cmat A contrast matrix created with [make_contrast_matrix()].
+#' @param cmat A contrast matrix created with .make_contrast_matrix().
 #' @param contrast Name of the contrast.
 #'
 #' @return A list with elements `test` (groups with positive weights) and
 #'   `ref` (groups with negative weights), as original group levels.
 #'
 #' @importFrom stats setNames
-#' @export
-#' @examples
-#' cm <- make_contrast_matrix(c(A = "T1 - D1"), c("D1", "T1"))
-#' contrast_groups(cm, "A")
-contrast_groups <- function(cmat, contrast) {
+#' @noRd
+.contrast_groups <- function(cmat, contrast) {
     groups <- attr(cmat, "groups")
     if (is.null(groups)) {
         groups <- setNames(rownames(cmat), rownames(cmat))

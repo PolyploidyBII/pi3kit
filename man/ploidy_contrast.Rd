@@ -24,8 +24,8 @@ ploidy levels. Groups must be nested in ploidy levels.}
 \item{name}{Name of the contrast.}
 }
 \value{
-A named character vector of length 1 (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).
+A named character vector of length 1 (see the \code{contrasts}
+argument of \code{\link[=fit_limma]{fit_limma()}}).
 }
 \description{
 Creates a contrast comparing the average of all groups with a given

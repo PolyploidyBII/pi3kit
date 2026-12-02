@@ -1,11 +1,11 @@
 test_that("make_sets and set_order are consistent", {
     df <- data.frame(feature = c("a", "b", "a"), contrast = c("A", "A", "B"),
                      direction = c("Up", "Down", "Up"))
-    s <- make_sets(df, "feature")
+    s <- .make_sets(df, "feature")
     expect_setequal(names(s), c("A_up", "A_down", "B_up"))
-    expect_true(all(names(s) %in% set_order(c("A", "B"))))
-    expect_equal(make_sets(df[0, ], "feature"), list())
-    expect_equal(set_order("A", prefix = "P"), c("P_A_up", "P_A_down"))
+    expect_true(all(names(s) %in% .set_order(c("A", "B"))))
+    expect_equal(.make_sets(df[0, ], "feature"), list())
+    expect_equal(.set_order("A", prefix = "P"), c("P_A_up", "P_A_down"))
 })
 
 test_that("shared_across_contrasts counts per set", {

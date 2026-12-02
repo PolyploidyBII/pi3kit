@@ -16,7 +16,8 @@ compare_weights(
 \arguments{
 \item{se}{A \code{SummarizedExperiment} object with log-scale abundances.}
 
-\item{strategies}{Weighting strategies (see \code{\link[=estimate_weights]{estimate_weights()}}).}
+\item{strategies}{Weighting strategies (see the \code{weights} argument of
+\code{\link[=fit_limma]{fit_limma()}}).}
 
 \item{assay}{Assay name or index.}
 
@@ -51,9 +52,13 @@ strategy).
 }
 }
 \description{
-Strategies are compared with model fit (summed REML log-likelihood, AIC,
-and BIC; see \code{\link[=reml_loglik]{reml_loglik()}}) and calibration of P-values under the null
-(see \code{\link[=null_calibration]{null_calibration()}}).
+Strategies are compared with model fit and calibration of P-values
+under the null hypothesis (see \code{\link[=null_calibration]{null_calibration()}}). Model fit is the
+REML log-likelihood of feature-wise weighted linear models
+(y ~ N(Xb, s2 / w), using observed values only, with s2 profiled out),
+summed across features. Since weights are shared across features, AIC
+and BIC penalize each strategy for its number of variance parameters
+(BIC uses the number of features as sample size).
 }
 \examples{
 se <- sim_se()

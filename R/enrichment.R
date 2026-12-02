@@ -333,10 +333,10 @@ fry_sets <- function(se, contrasts, t2g, t2n = NULL, assay = 1,
                      block_cols = NULL, min_size = 3, max_size = 500,
                      trend = TRUE, robust = TRUE) {
     y <- .get_assay(se, assay)
-    design <- make_design(se, group_col, block_cols)
-    cmat <- make_contrast_matrix(contrasts, design)
+    design <- .make_design(se, group_col, block_cols)
+    cmat <- .make_contrast_matrix(contrasts, design)
     w <- if (is.numeric(weights)) weights else
-        estimate_weights(se, design, strategy = weights, assay = assay)
+        .estimate_weights(se, design, strategy = weights, assay = assay)
     ok <- complete.cases(y)
     y <- y[ok, , drop = FALSE]
     idx <- lapply(split(as.character(t2g[[2]]), as.character(t2g[[1]])),

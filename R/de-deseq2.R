@@ -9,16 +9,21 @@
 #' function can be used for library size- and spike-in-normalized data.
 #'
 #' @param se A `SummarizedExperiment` object with raw counts.
-#' @param contrasts Named character vector of contrasts (see
-#'   [make_contrast_matrix()]).
+#' @param contrasts Named character vector of contrasts: linear
+#'   combinations of group levels (e.g., `"Tetraploid_1 - Diploid"`, or
+#'   `"(Tetraploid_1 + Tetraploid_2) / 2 - Diploid"`), named by contrast
+#'   labels (e.g., `"T1 vs D"`). Group names that are not syntactic (e.g.,
+#'   `"2x_2C"`) can be used as they are, or quoted with backticks. See
+#'   [pairwise_contrasts()] and [ploidy_contrast()].
 #' @param assay Name or index of the count assay.
 #' @param group_col Name of the colData column with groups.
 #' @param block_cols Optional colData columns with fixed blocking effects.
 #' @param shrink Logical indicating whether to shrink log2 fold changes
 #'   with [DESeq2::lfcShrink()] (`type = "ashr"`; requires the ashr
 #'   package). P-values are not affected.
-#' @param lfc,alpha Fold change and adjusted P-value cut-offs (see
-#'   [add_da_classes()]). `alpha` is also used for independent filtering.
+#' @param lfc,alpha Log2 fold change and adjusted P-value cut-offs
+#'   used to classify features (see Value). `alpha` is also used for
+#'   independent filtering.
 #' @param BPPARAM A `BiocParallelParam` object. Default: serial execution,
 #'   to keep memory usage low.
 #' @param ... Additional arguments passed to [DESeq2::results()].
@@ -41,7 +46,9 @@
 #'     `padj` < `alpha` only.
 #'   - `regulation_fc` (character): 'Up', 'Down', or 'Unchanged', based on
 #'     `padj` < `alpha` and |`logFC`| >= `lfc`.
-#'   - `da_class` (factor): combined class, with levels [da_levels()].
+#'   - `da_class` (factor): combined class: 'Up (P + FC)',
+#'     'Up (P; small FC)', 'Down (P; small FC)', 'Down (P + FC)', or
+#'     'Unchanged'.
 #'
 #'   Genes with missing P-values (e.g., all-zero counts or Cook's distance
 #'   outliers) are removed.
@@ -68,8 +75,8 @@ fit_deseq2 <- function(se, contrasts, assay = "counts", group_col = "group",
         stop("Counts must be integers (see round()).", call. = FALSE)
     }
     storage.mode(counts) <- "integer"
-    design <- make_design(se, group_col, block_cols)
-    cmat <- make_contrast_matrix(contrasts, design)
+    design <- .make_design(se, group_col, block_cols)
+    cmat <- .make_contrast_matrix(contrasts, design)
 
     dds <- DESeqDataSetFromMatrix(
         counts, colData = colData(se), design = ~ 1
@@ -103,7 +110,7 @@ fit_deseq2 <- function(se, contrasts, assay = "counts", group_col = "group",
     stats <- stats[!is.na(stats$pval), , drop = FALSE]
     stats$contrast <- factor(stats$contrast, levels = colnames(cmat))
     rownames(stats) <- NULL
-    stats <- as.data.frame(add_da_classes(stats, lfc = lfc, alpha = alpha))
+    stats <- as.data.frame(.add_da_classes(stats, lfc = lfc, alpha = alpha))
 
     return(stats)
 }

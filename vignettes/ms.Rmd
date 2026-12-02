@@ -81,7 +81,7 @@ two values in at least one group (here, based on the `group` column of the
 `colData`) are kept. Data are then log2-transformed and normalized 
 with reference-based median normalization (equivalent to
 probabilistic quotient normalization on the log scale; see
-`?normalize_ref_median`), which is not biased when samples differ in
+`?normalize_ms`), which is not biased when samples differ in
 depth.
 
 ```{r prot_preprocessing}

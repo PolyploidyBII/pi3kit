@@ -20,7 +20,7 @@ test_detection(
 values.}
 
 \item{contrasts}{Named character vector of contrasts (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).}
+\code{\link[=fit_limma]{fit_limma()}}).}
 
 \item{assay}{Assay name or index.}
 

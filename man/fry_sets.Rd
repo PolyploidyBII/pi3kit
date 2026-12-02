@@ -22,8 +22,12 @@ fry_sets(
 \arguments{
 \item{se}{A \code{SummarizedExperiment} object with log-scale abundances.}
 
-\item{contrasts}{Named character vector of contrasts (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).}
+\item{contrasts}{Named character vector of contrasts: linear
+combinations of group levels (e.g., \code{"Tetraploid_1 - Diploid"}, or
+\code{"(Tetraploid_1 + Tetraploid_2) / 2 - Diploid"}), named by contrast
+labels (e.g., \code{"T1 vs D"}). Group names that are not syntactic (e.g.,
+\code{"2x_2C"}) can be used as they are, or quoted with backticks. See
+\code{\link[=pairwise_contrasts]{pairwise_contrasts()}} and \code{\link[=ploidy_contrast]{ploidy_contrast()}}.}
 
 \item{t2g}{Data frame with term-to-feature mappings (columns: term,
 feature).}
@@ -35,8 +39,12 @@ term, name).}
 
 \item{group_col}{Name of the colData column with groups.}
 
-\item{weights}{Weighting strategy (see \code{\link[=estimate_weights]{estimate_weights()}}) or a
-numeric vector of sample weights.}
+\item{weights}{Weighting strategy for limma sample weights
+(estimated with \code{\link[limma:arrayWeights]{limma::arrayWeights()}}): \code{"none"} (all weights = 1),
+\code{"sample"} (one variance parameter per sample), or the name of a
+colData column (one variance parameter per level of that variable,
+e.g., \code{"group"} or \code{"ploidy"}). Alternatively, a numeric vector of
+sample weights.}
 
 \item{block_cols}{Optional colData columns with fixed blocking effects.}
 

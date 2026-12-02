@@ -46,7 +46,7 @@ plot_volcano <- function(da_stats, lfc = log2(1.5),
     ggplot(da_stats, aes(x = logFC, y = -log10(pval))) +
         geom_point(aes(color = da_class), alpha = 0.6,
                             size = 0.8) +
-        scale_color_manual(values = pi3_palettes()$da, drop = FALSE) +
+        scale_color_manual(values = .pi3_palettes()$da, drop = FALSE) +
         .facet_da(da_stats) +
         geom_vline(xintercept = c(-lfc, lfc), color = "gray60",
                             linetype = "dashed") +
@@ -97,14 +97,14 @@ plot_da_freq <- function(da_stats,
     counts$direction <- factor(sub(" .*", "", counts$criterion),
                                levels = c("Up", "Down"))
     counts$criterion <- factor(counts$criterion,
-                               levels = names(pi3_palettes()$criterion))
+                               levels = names(.pi3_palettes()$criterion))
     pd <- position_dodge(width = 0.9)
     ggplot(counts, aes(x = direction, y = n,
                                          fill = criterion)) +
         geom_col(position = pd) +
         geom_text(aes(label = n), position = pd,
                            vjust = -0.3, size = 2) +
-        scale_fill_manual(values = pi3_palettes()$criterion) +
+        scale_fill_manual(values = .pi3_palettes()$criterion) +
         scale_y_continuous(
             expand = expansion(mult = c(0.01, 0.2))
         ) +
@@ -151,7 +151,7 @@ plot_dd_freq <- function(dd_stats) {
     ggplot(df, aes(x = detection, y = n)) +
         geom_col(aes(fill = detection)) +
         geom_text(aes(label = n), vjust = -0.3, size = 3) +
-        scale_fill_manual(values = pi3_palettes()$detection) +
+        scale_fill_manual(values = .pi3_palettes()$detection) +
         scale_y_continuous(
             expand = expansion(mult = c(0.01, 0.15))
         ) +
@@ -169,12 +169,12 @@ plot_dd_freq <- function(dd_stats) {
 #' UpSet plot for a named list of sets
 #'
 #' Only the `max_combs` largest intersections are shown. For directional
-#' sets (names ending in '_up' or '_down'; see [make_sets()]), set-size
+#' sets (names ending in '_up' or '_down'; see .make_sets()), set-size
 #' bars are red (up) or blue (down).
 #'
 #' @param sets Named list of character vectors.
 #' @param title Plot title.
-#' @param order Optional order of sets (see [set_order()]).
+#' @param order Optional order of sets (see .set_order()).
 #' @param max_combs Maximum number of intersections.
 #' @param row_title Title of set rows.
 #' @param fontsize Base font size.
@@ -183,15 +183,8 @@ plot_dd_freq <- function(dd_stats) {
 #'
 #' @importFrom grDevices colorRampPalette
 #' @importFrom grid gpar unit
-#' @export
-#' @examples
-#' if (requireNamespace("ComplexHeatmap", quietly = TRUE) &&
-#'     requireNamespace("ggplotify", quietly = TRUE)) {
-#'     sets <- list(A_up = letters[1:10], B_up = letters[5:12],
-#'         A_down = LETTERS[1:5])
-#'     plot_upset_sets(sets)
-#' }
-plot_upset_sets <- function(sets, title = NULL, order = NULL, max_combs = 40,
+#' @noRd
+.plot_upset_sets <- function(sets, title = NULL, order = NULL, max_combs = 40,
                             row_title = NULL, fontsize = 10) {
     .require("ComplexHeatmap", "plot UpSet plots")
     .require("ggplotify", "plot UpSet plots")
@@ -208,7 +201,7 @@ plot_upset_sets <- function(sets, title = NULL, order = NULL, max_combs = 40,
     pal <- colorRampPalette(
         c("#000000", "#E69F00", "#56B4E9", "#009E73", "#CC79A7")
     )(max(5, max(deg)))
-    dir_pal <- pi3_palettes()$direction
+    dir_pal <- .pi3_palettes()$direction
     set_cols <- ifelse(grepl("_up$", sn), dir_pal[["Up"]],
                        ifelse(grepl("_down$", sn), dir_pal[["Down"]],
                               "gray40"))
@@ -242,7 +235,8 @@ plot_upset_sets <- function(sets, title = NULL, order = NULL, max_combs = 40,
 #'   (adjusted P-value only) or `"regulation_fc"` (adjusted P-value + fold
 #'   change).
 #' @param directional Logical. If `TRUE`, sets are contrasts x directions.
-#' @inheritParams plot_upset_sets
+#' @param max_combs Maximum number of intersections.
+#' @param fontsize Base font size.
 #'
 #' @return A `ggplot` object, or `NULL` if fewer than two non-empty sets.
 #'
@@ -258,11 +252,11 @@ plot_upset <- function(da_stats, title = NULL, criterion = "regulation",
                        directional = TRUE, max_combs = 40, fontsize = 10) {
     df <- da_stats[da_stats[[criterion]] != "Unchanged", , drop = FALSE]
     df$direction <- df[[criterion]]
-    sets <- make_sets(df, "feature", directional = directional)
+    sets <- .make_sets(df, "feature", directional = directional)
     lv <- if (is.factor(da_stats$contrast)) levels(da_stats$contrast) else
         unique(da_stats$contrast)
-    plot_upset_sets(
-        sets, title = title, order = set_order(lv, directional),
+    .plot_upset_sets(
+        sets, title = title, order = .set_order(lv, directional),
         max_combs = max_combs,
         row_title = if (directional) "Contrast x direction" else "Contrast",
         fontsize = fontsize
@@ -319,7 +313,7 @@ plot_lfc_heatmap <- function(da_stats, title = NULL, max_features = 100,
     hm <- ComplexHeatmap::Heatmap(
         m, name = "log2FC",
         col = circlize::colorRamp2(c(-lim, 0, lim),
-                                   unname(pi3_palettes()$diverging)),
+                                   unname(.pi3_palettes()$diverging)),
         cluster_columns = FALSE, show_row_names = show_names,
         row_names_gp = gpar(fontsize = 6), column_title = title
     )
@@ -395,7 +389,7 @@ plot_nes <- function(gsea, alpha = 0.05, top_n = 30, title = NULL,
     pdata <- .as_df(pdata)
     pdata$symbol <- .p_symbol(pdata$padj)
     lim <- max(abs(pdata$NES), na.rm = TRUE)
-    pal <- pi3_palettes()$diverging
+    pal <- .pi3_palettes()$diverging
     g <- ggplot(pdata, aes(x = contrast, y = label)) +
         geom_tile(aes(fill = NES), color = "white",
                            linewidth = 0.4) +

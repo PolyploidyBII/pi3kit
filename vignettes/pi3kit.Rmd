@@ -80,8 +80,7 @@ arguments (`group_col`, `ploidy_col`) to use other column names.
 
 ## Contrasts
 
-Models are fitted with one mean per group (`~ 0 + group`, see
-`make_design()`), and contrasts are specified as a named character vector
+Models are fitted with one mean per group (`~ 0 + group`), and contrasts are specified as a named character vector
 of expressions over group levels:
 
 ```{r contrasts}
@@ -100,7 +99,7 @@ cons <- c(
     cons,
     All = "(Tetraploid_1 + Tetraploid_2) / 2 - (Diploid_1 + Diploid_2) / 2"
 )
-make_contrast_matrix(cons, groups)
+cons
 ```
 
 `ploidy_contrast()` creates the pooled contrast (all groups with one ploidy
@@ -129,22 +128,19 @@ species:
 
 - **Import (MS)**: `get_set()`, `read_diann_matrix()`,
   `read_diann_report()`, `read_msdial()`, `read_compound_discoverer()`,
-  `read_sciex()`, `read_pd()`, `read_ms_table()`, `make_ms_se()`
-- **Filtering**: `filter_by_group()`, `keep_by_group()`,
-  `filter_low_counts()`
-- **Normalization**: `normalize_ms()`, `normalize_ref_median()`,
-  `add_size_factors()`, `split_rnaseq_normalizations()`
-- **Exploratory analyses**: `plot_pca()`, `pca_data()`,
-  `variance_explained()`, `group_sd()`, `plot_sample_cor()`, `plot_rle()`
-- **Designs and contrasts**: `make_design()`, `make_contrast_matrix()`,
-  `pairwise_contrasts()`, `ploidy_contrast()`, `contrast_groups()`
-- **limma sample weights**: `check_weights()`, `estimate_weights()`,
-  `compare_weights()`, `null_calibration()`, `reml_loglik()`
+  `read_sciex()`, `read_pd()`, `read_ms_table()`, `clean_library_name()`
+- **Filtering**: `filter_by_group()`, `filter_low_counts()`
+- **Normalization**: `normalize_ms()`, `add_size_factors()`,
+  `split_rnaseq_normalizations()`
+- **Exploratory analyses**: `plot_pca()`, `variance_explained()`,
+  `group_sd()`, `plot_sample_cor()`, `plot_rle()`
+- **Contrasts**: `pairwise_contrasts()`, `ploidy_contrast()`
+- **limma sample weights**: `check_weights()`, `compare_weights()`,
+  `null_calibration()`
 - **Differential abundance/expression**: `fit_limma()`, `fit_deseq2()`,
-  `add_da_classes()`, `count_da()`
+  `count_da()`
 - **Differential detection**: `test_detection()`
-- **Shared features**: `make_sets()`, `shared_across_contrasts()`,
-  `shared_terms()`
+- **Shared features**: `shared_across_contrasts()`, `shared_terms()`
 - **Enrichment**: `run_ora()`, `run_gsea()`, `fry_sets()`,
   `reduce_redundancy()`, `nes_table()`
 - **Metabolomics**: `group_by_compound()`, `collapse_to_entities()`,
@@ -152,8 +148,8 @@ species:
   `map_to_biocyc()`
 - **Protein ID mapping**: `map_uniprot_to_genes()`
 - **Visualization**: `plot_volcano()`, `plot_da_freq()`, `plot_dd_freq()`,
-  `plot_upset()`, `plot_upset_sets()`, `plot_lfc_heatmap()`, `plot_nes()`,
-  `pi3_palettes()`
+  `plot_upset()`, `plot_lfc_heatmap()`, `plot_nes()`, `plot_pca()`,
+  `plot_rle()`, `plot_sample_cor()`
 - **Reporting**: `kable_book()`
 
 # Example data

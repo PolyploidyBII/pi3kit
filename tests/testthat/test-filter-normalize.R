@@ -1,8 +1,8 @@
 test_that("keep_by_group counts observations per group", {
     m <- matrix(c(1, NA, NA, 2, 3, 4, NA, NA, NA, NA, 1, 2), nrow = 2)
-    expect_equal(keep_by_group(m, rep(c("A", "B"), each = 3), 2),
+    expect_equal(.keep_by_group(m, rep(c("A", "B"), each = 3), 2),
                  c(TRUE, TRUE))
-    expect_equal(keep_by_group(m, rep(c("A", "B"), each = 3), 3),
+    expect_equal(.keep_by_group(m, rep(c("A", "B"), each = 3), 3),
                  c(FALSE, FALSE))
 })
 
@@ -23,12 +23,12 @@ test_that("reference median normalization equals log-scale PQN", {
         f <- matrixStats::colMedians(m - ref, na.rm = TRUE)
         sweep(m, 2, f, "-")
     }
-    expect_equal(normalize_ref_median(m), pqn_log(m))
-    se <- normalize_ref_median(se_sim)
+    expect_equal(.normalize_ref_median(m), pqn_log(m))
+    se <- .normalize_ref_median(se_sim)
     expect_true("norm_factor" %in% names(SummarizedExperiment::colData(se)))
     m2 <- m
     m2[, 1] <- m2[, 1] + 2
-    expect_equal(unname(ref_median_factors(m2)[1] - ref_median_factors(m)[1]),
+    expect_equal(unname(.ref_median_factors(m2)[1] - .ref_median_factors(m)[1]),
                  2, tolerance = 0.2)
 })
 

@@ -99,11 +99,8 @@
 #' @param x Character vector.
 #'
 #' @return A character vector of cleaned names.
-#'
-#' @export
-#' @examples
-#' clean_names(c("Precursor Mass", "Library Score (%)"))
-clean_names <- function(x) {
+#' @noRd
+.clean_names <- function(x) {
     x <- tolower(x)
     x <- gsub("[^a-z0-9]+", "_", x)
     gsub("^_|_$", "", x)

@@ -7,8 +7,9 @@
 count_da(da_stats, by = c("dataset", "contrast"))
 }
 \arguments{
-\item{da_stats}{A data frame created by \code{\link[=add_da_classes]{add_da_classes()}} (e.g., the
-output of \code{\link[=fit_limma]{fit_limma()}} or \code{\link[=fit_deseq2]{fit_deseq2()}}).}
+\item{da_stats}{A data frame of DA statistics, e.g., the output of
+\code{\link[=fit_limma]{fit_limma()}} or \code{\link[=fit_deseq2]{fit_deseq2()}} (columns \code{regulation} and
+\code{regulation_fc} are required).}
 
 \item{by}{Grouping columns. Columns not present in \code{da_stats} are
 ignored.}
@@ -32,8 +33,7 @@ and 'P + FC' counts those that also pass the fold change cut-off, so
 'P + FC' is always a subset of 'P only'.
 }
 \examples{
-df <- data.frame(
-    contrast = "A", logFC = c(2, 0.2, -1, 0), padj = c(0.01, 0.01, 0.01, 1)
-)
-count_da(add_da_classes(df))
+se <- sim_se()
+res <- fit_limma(se, pairwise_contrasts(levels(se$group), ref = "D1"))
+count_da(res)
 }

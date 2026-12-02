@@ -1,11 +1,11 @@
 test_that("weights are estimated with all strategies", {
-    d <- make_design(se_sim)
-    expect_equal(unname(estimate_weights(se_sim, d, "none")), rep(1, 12))
-    wg <- estimate_weights(se_sim, d, "group")
+    d <- .make_design(se_sim)
+    expect_equal(unname(.estimate_weights(se_sim, d, "none")), rep(1, 12))
+    wg <- .estimate_weights(se_sim, d, "group")
     expect_length(wg, 12)
     # T1 was simulated with a larger SD, so it should get lower weights
     expect_lt(mean(wg[se_sim$group == "T1"]), mean(wg[se_sim$group == "D1"]))
-    expect_length(estimate_weights(se_sim, d, "sample"), 12)
+    expect_length(.estimate_weights(se_sim, d, "sample"), 12)
 })
 
 test_that("check_weights and compare_weights return expected structures", {
@@ -21,11 +21,11 @@ test_that("check_weights and compare_weights return expected structures", {
 
 test_that("reml_loglik and replicate_splits behave", {
     m <- SummarizedExperiment::assay(se_sim)
-    ll <- reml_loglik(m, make_design(se_sim), rep(1, 12))
+    ll <- .reml_loglik(m, .make_design(se_sim), rep(1, 12))
     expect_length(ll, nrow(m))
-    expect_length(replicate_splits(3), 3)
-    expect_length(replicate_splits(4), 3)
-    expect_length(replicate_splits(1), 0)
+    expect_length(.replicate_splits(3), 3)
+    expect_length(.replicate_splits(4), 3)
+    expect_length(.replicate_splits(1), 0)
 })
 
 test_that("fit_limma returns the common tidy schema", {
@@ -49,7 +49,7 @@ test_that("fit_limma returns the common tidy schema", {
 test_that("add_da_classes handles NAs and cut-offs", {
     df <- data.frame(logFC = c(2, 0.2, -1, 0, 3),
                      padj = c(0.01, 0.01, 0.01, 1, NA))
-    out <- add_da_classes(df)
+    out <- .add_da_classes(df)
     expect_equal(out$regulation, c("Up", "Up", "Down", "Unchanged",
                                    "Unchanged"))
     expect_equal(as.character(out$da_class),

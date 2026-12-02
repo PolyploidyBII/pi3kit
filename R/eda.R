@@ -40,12 +40,8 @@
 #'
 #' @importFrom stats prcomp
 #' @importFrom SummarizedExperiment colData
-#' @export
-#' @examples
-#' se <- sim_se(prop_na = 0)
-#' pca <- pca_data(se)
-#' head(pca$var_explained)
-pca_data <- function(se, assay = 1, ntop = NULL, scale = FALSE) {
+#' @noRd
+.pca_data <- function(se, assay = 1, ntop = NULL, scale = FALSE) {
     m <- .pca_matrix(se, assay, ntop)
     pca <- prcomp(t(m), center = TRUE, scale. = scale)
     vexp <- 100 * pca$sdev^2 / sum(pca$sdev^2)
@@ -61,7 +57,14 @@ pca_data <- function(se, assay = 1, ntop = NULL, scale = FALSE) {
 
 #' PCA plots for pairs of principal components
 #'
-#' @inheritParams pca_data
+#' @param se A `SummarizedExperiment` object with log-scale (or
+#'   variance-stabilized) values, e.g., the output of [DESeq2::vst()].
+#'   Features with missing values are removed.
+#' @param assay Assay name or index.
+#' @param ntop Optional number (if > 1) or proportion (if <= 1) of features
+#'   with the highest variances to use (e.g., 0.1 for the top 10% most
+#'   variable genes in RNA-seq data). Default: all features.
+#' @param scale Logical indicating whether to scale features.
 #' @param color_by,shape_by Names of colData columns used for point colors
 #'   and shapes (`shape_by` is optional).
 #' @param pcs List of pairs of PCs to plot.
@@ -82,7 +85,7 @@ plot_pca <- function(se, assay = 1, color_by = "ploidy", shape_by = NULL,
                      pcs = list(c(1, 2), c(1, 3), c(2, 3)), ntop = NULL,
                      scale = FALSE, colors = NULL, title = NULL) {
     .check_coldata_cols(se, c(color_by, shape_by))
-    pca <- pca_data(se, assay = assay, ntop = ntop, scale = scale)
+    pca <- .pca_data(se, assay = assay, ntop = ntop, scale = scale)
     pdata <- pca$data
     pdata[[color_by]] <- factor(pdata[[color_by]])
     if (!is.null(shape_by)) pdata[[shape_by]] <- factor(pdata[[shape_by]])
@@ -264,7 +267,7 @@ plot_sample_cor <- function(se, assay = 1, annotation_cols = "ploidy",
     ann_args <- c(as.list(cd), if (!is.null(colors)) list(col = colors))
     ann <- do.call(ComplexHeatmap::HeatmapAnnotation, ann_args)
     hc <- hclust(as.dist(1 - cmat), method = "average")
-    pal <- pi3_palettes()$diverging
+    pal <- .pi3_palettes()$diverging
     hm <- ComplexHeatmap::Heatmap(
         cmat, name = "r",
         col = circlize::colorRamp2(c(-1, 0, 1), unname(pal)),

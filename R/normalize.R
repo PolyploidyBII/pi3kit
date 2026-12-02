@@ -17,12 +17,8 @@
 #'
 #' @importFrom matrixStats colMedians rowMedians
 #' @importFrom stats setNames
-#' @export
-#' @examples
-#' m <- matrix(rnorm(100, mean = 20), ncol = 5)
-#' m[, 2] <- m[, 2] + 1
-#' ref_median_factors(m)
-ref_median_factors <- function(m) {
+#' @noRd
+.ref_median_factors <- function(m) {
     ref <- rowMedians(m, na.rm = TRUE)
     f <- colMedians(m - ref, na.rm = TRUE)
     setNames(f, colnames(m))
@@ -30,7 +26,7 @@ ref_median_factors <- function(m) {
 
 #' Reference-based median normalization (log-scale PQN)
 #'
-#' Subtracts normalization factors computed with [ref_median_factors()]
+#' Subtracts normalization factors computed with .ref_median_factors()
 #' from log-scale abundances.
 #'
 #' @param object A numeric matrix, `SummarizedExperiment`, or `QFeatures`
@@ -44,27 +40,23 @@ ref_median_factors <- function(m) {
 #'   stored in colData column `norm_factor`.
 #'
 #' @importFrom SummarizedExperiment assay "assay<-"
-#' @export
-#' @examples
-#' m <- matrix(rnorm(100, mean = 20), ncol = 5)
-#' m[, 2] <- m[, 2] + 1
-#' colMeans(normalize_ref_median(m))
-normalize_ref_median <- function(object, assay = 1, i = NULL, name = NULL) {
+#' @noRd
+.normalize_ref_median <- function(object, assay = 1, i = NULL, name = NULL) {
     if (is.matrix(object)) {
-        return(sweep(object, 2, ref_median_factors(object), "-"))
+        return(sweep(object, 2, .ref_median_factors(object), "-"))
     }
     if (is(object, "QFeatures")) {
         if (is.null(i) || is.null(name)) {
             stop("'i' and 'name' are required for QFeatures objects.")
         }
         se <- object[[i]]
-        assay(se, 1) <- normalize_ref_median(
+        assay(se, 1) <- .normalize_ref_median(
             .get_assay(se, 1)
         )
         return(.add_linked_assay(object, se, from = i, name = name))
     }
     m <- .get_assay(object, assay)
-    f <- ref_median_factors(m)
+    f <- .ref_median_factors(m)
     assay(object, assay) <- sweep(m, 2, f, "-")
     object$norm_factor <- f
     object
@@ -72,9 +64,20 @@ normalize_ref_median <- function(object, assay = 1, i = NULL, name = NULL) {
 
 #' Normalize MS data in a QFeatures object
 #'
-#' A wrapper around [normalize_ref_median()] (`method = "ref_median"`) and
-#' [QFeatures::normalize()] (all other methods, e.g., `"center.median"`;
-#' see [MsCoreUtils::normalizeMethods()]).
+#' Normalizes log-scale abundances with reference-based median
+#' normalization (`method = "ref_median"`), or with [QFeatures::normalize()]
+#' (all other methods, e.g., `"center.median"`; see
+#' [MsCoreUtils::normalizeMethods()]).
+#'
+#' In reference-based median normalization, the normalization factor of
+#' each sample is the median difference between its log-scale values and
+#' a reference profile (the feature-wise median across samples), computed
+#' over features observed in that sample. Factors are subtracted from
+#' log-scale values. On the log scale, this is equivalent to probabilistic
+#' quotient normalization (PQN) with the median profile as reference. In
+#' contrast to median centering, it is not biased when samples differ in
+#' depth (in low-depth samples, only abundant features are detected, so
+#' median centering would shift these samples downwards).
 #'
 #' @param qf A `QFeatures` object.
 #' @param i Name(s) of the set(s) to normalize (log-scale data).
@@ -96,7 +99,7 @@ normalize_ms <- function(qf, i, name, method = "ref_median") {
     stopifnot(length(i) == length(name))
     if (method == "ref_median") {
         for (k in seq_along(i)) {
-            qf <- normalize_ref_median(qf, i = i[k], name = name[k])
+            qf <- .normalize_ref_median(qf, i = i[k], name = name[k])
         }
         return(qf)
     }

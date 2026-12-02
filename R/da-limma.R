@@ -5,12 +5,8 @@
 #' @param groups A factor of groups (one per column of `m`).
 #'
 #' @return An integer matrix (features x groups).
-#'
-#' @export
-#' @examples
-#' m <- matrix(c(1, NA, 2, 3, NA, NA), nrow = 2)
-#' n_obs_by_group(m, factor(c("A", "A", "B")))
-n_obs_by_group <- function(m, groups) {
+#' @noRd
+.n_obs_by_group <- function(m, groups) {
     groups <- factor(groups)
     res <- vapply(levels(groups), function(g) {
         as.integer(rowSums(!is.na(m[, groups == g, drop = FALSE])))
@@ -26,7 +22,7 @@ n_obs_by_group <- function(m, groups) {
 #' @noRd
 .tidy_limma <- function(fit2, m, groups, cmat, min_obs, lfc, alpha,
                         adjust) {
-    nobs <- n_obs_by_group(m, groups)
+    nobs <- .n_obs_by_group(m, groups)
     stats <- lapply(colnames(cmat), function(x) {
         tt <- topTable(fit2, coef = x, number = Inf, sort.by = "none")
         df <- data.frame(
@@ -35,7 +31,7 @@ n_obs_by_group <- function(m, groups) {
         )
         ok <- !is.na(df$pval)
         if (!is.null(min_obs)) {
-            g <- unlist(contrast_groups(cmat, x))
+            g <- unlist(.contrast_groups(cmat, x))
             ok <- ok & apply(nobs[df$feature, g, drop = FALSE] >= min_obs,
                              1, all)
         }
@@ -46,13 +42,13 @@ n_obs_by_group <- function(m, groups) {
     stats <- do.call(rbind, stats)
     stats$contrast <- factor(stats$contrast, levels = colnames(cmat))
     rownames(stats) <- NULL
-    .as_df(add_da_classes(stats, lfc = lfc, alpha = alpha))
+    .as_df(.add_da_classes(stats, lfc = lfc, alpha = alpha))
 }
 
 #' Fit weighted limma models and extract tidy statistics
 #'
 #' Models include one mean per group (`~ 0 + group`), optional fixed
-#' blocking effects, sample weights (see [estimate_weights()]), and,
+#' blocking effects, sample weights (see `weights`), and,
 #' optionally, a random block effect estimated with
 #' [limma::duplicateCorrelation()] (e.g., fractions from the same plant).
 #' Prior variances are intensity-dependent (`trend = TRUE`) and robust by
@@ -66,12 +62,20 @@ n_obs_by_group <- function(m, groups) {
 #' [test_detection()].
 #'
 #' @param se A `SummarizedExperiment` object with log-scale abundances.
-#' @param contrasts Named character vector of contrasts (see
-#'   [make_contrast_matrix()]).
+#' @param contrasts Named character vector of contrasts: linear
+#'   combinations of group levels (e.g., `"Tetraploid_1 - Diploid"`, or
+#'   `"(Tetraploid_1 + Tetraploid_2) / 2 - Diploid"`), named by contrast
+#'   labels (e.g., `"T1 vs D"`). Group names that are not syntactic (e.g.,
+#'   `"2x_2C"`) can be used as they are, or quoted with backticks. See
+#'   [pairwise_contrasts()] and [ploidy_contrast()].
 #' @param assay Assay name or index.
 #' @param group_col Name of the colData column with groups.
-#' @param weights Weighting strategy (see [estimate_weights()]) or a
-#'   numeric vector of sample weights.
+#' @param weights Weighting strategy for limma sample weights
+#'   (estimated with [limma::arrayWeights()]): `"none"` (all weights = 1),
+#'   `"sample"` (one variance parameter per sample), or the name of a
+#'   colData column (one variance parameter per level of that variable,
+#'   e.g., `"group"` or `"ploidy"`). Alternatively, a numeric vector of
+#'   sample weights.
 #' @param block_cols Optional colData columns with fixed blocking effects.
 #' @param dup_block Optional colData column with blocks for
 #'   [limma::duplicateCorrelation()].
@@ -79,8 +83,8 @@ n_obs_by_group <- function(m, groups) {
 #'   to be tested in a contrast. If `NULL`, all features with estimable
 #'   contrasts are tested.
 #' @param trend,robust Passed to [limma::eBayes()].
-#' @param lfc,alpha Fold change and adjusted P-value cut-offs (see
-#'   [add_da_classes()]).
+#' @param lfc,alpha Log2 fold change and adjusted P-value cut-offs
+#'   used to classify features (see Value).
 #' @param adjust Multiple testing correction method (see
 #'   [stats::p.adjust()]).
 #'
@@ -99,7 +103,9 @@ n_obs_by_group <- function(m, groups) {
 #'     `padj` < `alpha` only.
 #'   - `regulation_fc` (character): 'Up', 'Down', or 'Unchanged', based on
 #'     `padj` < `alpha` and |`logFC`| >= `lfc`.
-#'   - `da_class` (factor): combined class, with levels [da_levels()].
+#'   - `da_class` (factor): combined class: 'Up (P + FC)',
+#'     'Up (P; small FC)', 'Down (P; small FC)', 'Down (P + FC)', or
+#'     'Unchanged'.
 #'
 #' @importFrom limma contrasts.fit duplicateCorrelation lmFit
 #' @importFrom stats setNames
@@ -118,14 +124,14 @@ fit_limma <- function(se, contrasts, assay = 1, group_col = "group",
                       adjust = "BH") {
     m <- .get_assay(se, assay)
     groups <- .get_factor(se, group_col)
-    design <- make_design(se, group_col, block_cols)
-    cmat <- make_contrast_matrix(contrasts, design)
+    design <- .make_design(se, group_col, block_cols)
+    cmat <- .make_contrast_matrix(contrasts, design)
 
     w <- if (is.numeric(weights)) {
         stopifnot(length(weights) == ncol(m))
         setNames(weights, colnames(m))
     } else {
-        estimate_weights(se, design, strategy = weights, assay = assay)
+        .estimate_weights(se, design, strategy = weights, assay = assay)
     }
 
     if (is.null(dup_block)) {

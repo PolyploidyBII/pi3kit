@@ -1,9 +1,9 @@
 test_that("EDA functions return expected objects", {
     se <- sim_se(prop_na = 0)
-    p <- pca_data(se, ntop = 0.5)
+    p <- .pca_data(se, ntop = 0.5)
     expect_equal(sum(p$var_explained), 100)
     expect_s3_class(plot_pca(se, shape_by = "group"), "patchwork")
-    expect_message(pca_data(se_sim), "missing values")
+    expect_message(.pca_data(se_sim), "missing values")
     gsd <- group_sd(se)
     expect_setequal(unique(gsd$group), levels(se$group))
     expect_s3_class(plot_rle(se), "ggplot")
@@ -23,5 +23,5 @@ test_that("DA plots are created", {
     expect_s3_class(plot_upset(res), "ggplot")
     expect_s3_class(plot_lfc_heatmap(res), "ggplot")
     expect_s3_class(plot_sample_cor(sim_se(prop_na = 0)), "ggplot")
-    expect_null(plot_upset_sets(list(a = "x")))
+    expect_null(.plot_upset_sets(list(a = "x")))
 })

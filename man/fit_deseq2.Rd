@@ -20,8 +20,12 @@ fit_deseq2(
 \arguments{
 \item{se}{A \code{SummarizedExperiment} object with raw counts.}
 
-\item{contrasts}{Named character vector of contrasts (see
-\code{\link[=make_contrast_matrix]{make_contrast_matrix()}}).}
+\item{contrasts}{Named character vector of contrasts: linear
+combinations of group levels (e.g., \code{"Tetraploid_1 - Diploid"}, or
+\code{"(Tetraploid_1 + Tetraploid_2) / 2 - Diploid"}), named by contrast
+labels (e.g., \code{"T1 vs D"}). Group names that are not syntactic (e.g.,
+\code{"2x_2C"}) can be used as they are, or quoted with backticks. See
+\code{\link[=pairwise_contrasts]{pairwise_contrasts()}} and \code{\link[=ploidy_contrast]{ploidy_contrast()}}.}
 
 \item{assay}{Name or index of the count assay.}
 
@@ -33,8 +37,9 @@ fit_deseq2(
 with \code{\link[DESeq2:lfcShrink]{DESeq2::lfcShrink()}} (\code{type = "ashr"}; requires the ashr
 package). P-values are not affected.}
 
-\item{lfc, alpha}{Fold change and adjusted P-value cut-offs (see
-\code{\link[=add_da_classes]{add_da_classes()}}). \code{alpha} is also used for independent filtering.}
+\item{lfc, alpha}{Log2 fold change and adjusted P-value cut-offs
+used to classify features (see Value). \code{alpha} is also used for
+independent filtering.}
 
 \item{BPPARAM}{A \code{BiocParallelParam} object. Default: serial execution,
 to keep memory usage low.}
@@ -61,7 +66,9 @@ filtering).
 \code{padj} < \code{alpha} only.
 \item \code{regulation_fc} (character): 'Up', 'Down', or 'Unchanged', based on
 \code{padj} < \code{alpha} and |\code{logFC}| >= \code{lfc}.
-\item \code{da_class} (factor): combined class, with levels \code{\link[=da_levels]{da_levels()}}.
+\item \code{da_class} (factor): combined class: 'Up (P + FC)',
+'Up (P; small FC)', 'Down (P; small FC)', 'Down (P + FC)', or
+'Unchanged'.
 }
 
 Genes with missing P-values (e.g., all-zero counts or Cook's distance

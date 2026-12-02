@@ -41,15 +41,16 @@ A data frame with one row per group and replicate split, with
 columns:
 \itemize{
 \item \code{group} (character): group.
-\item \code{split} (integer): split index (see \code{\link[=replicate_splits]{replicate_splits()}}).
+\item \code{split} (integer): split index.
 \item \code{n_tested} (integer): number of features with P-values.
 \item \code{fpr} (numeric): proportion of P-values < \code{alpha} (false positive
 rate).
 }
 }
 \description{
-Each group is split into all possible sets of replicates (see
-\code{\link[=replicate_splits]{replicate_splits()}}); the two halves are coded as separate groups ('A'
+Each group is split into all possible pairs of halves of its
+replicates (e.g., for 3 replicates: 1 vs 2-3, 2 vs 1-3, and 3 vs 1-2);
+the two halves are coded as separate groups ('A'
 and 'B'), and A vs B is tested (null contrasts, since replicates come
 from the same group). With a well-specified model, the proportion of
 P < \code{alpha} (false positive rate, FPR) should be close to \code{alpha} in
@@ -57,5 +58,6 @@ every group.
 }
 \examples{
 se <- sim_se()
-null_calibration(se)
+cal <- null_calibration(se)
+tapply(cal$fpr, cal$group, mean)
 }

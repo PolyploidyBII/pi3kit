@@ -19,9 +19,21 @@ normalize_ms(qf, i, name, method = "ref_median")
 A \code{QFeatures} object with additional (linked) sets.
 }
 \description{
-A wrapper around \code{\link[=normalize_ref_median]{normalize_ref_median()}} (\code{method = "ref_median"}) and
-\code{\link[QFeatures:QFeatures-processing]{QFeatures::normalize()}} (all other methods, e.g., \code{"center.median"};
-see \code{\link[MsCoreUtils:normalize]{MsCoreUtils::normalizeMethods()}}).
+Normalizes log-scale abundances with reference-based median
+normalization (\code{method = "ref_median"}), or with \code{\link[QFeatures:QFeatures-processing]{QFeatures::normalize()}}
+(all other methods, e.g., \code{"center.median"}; see
+\code{\link[MsCoreUtils:normalize]{MsCoreUtils::normalizeMethods()}}).
+}
+\details{
+In reference-based median normalization, the normalization factor of
+each sample is the median difference between its log-scale values and
+a reference profile (the feature-wise median across samples), computed
+over features observed in that sample. Factors are subtracted from
+log-scale values. On the log scale, this is equivalent to probabilistic
+quotient normalization (PQN) with the median profile as reference. In
+contrast to median centering, it is not biased when samples differ in
+depth (in low-depth samples, only abundant features are detected, so
+median centering would shift these samples downwards).
 }
 \examples{
 data(ms_ath)

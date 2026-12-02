@@ -21,7 +21,9 @@ read_msdial(
 sample columns.}
 
 \item{coldata}{Optional data frame of sample metadata, with sample IDs
-in column \code{sample_id_col} (see \code{\link[=make_ms_se]{make_ms_se()}}).}
+in column \code{sample_id_col}. Sample columns are matched to rows of
+\code{coldata} by sample ID, and reordered to follow \code{coldata}. If \code{NULL},
+a data frame with sample IDs only is created.}
 
 \item{prefix}{Optional prefix for feature IDs (e.g., \code{"pos"}).}
 
@@ -32,7 +34,7 @@ in column \code{sample_id_col} (see \code{\link[=make_ms_se]{make_ms_se()}}).}
 \item{...}{Additional arguments passed to \code{\link[=read_ms_table]{read_ms_table()}}.}
 }
 \value{
-A \code{SummarizedExperiment} object (see \code{\link[=make_ms_se]{make_ms_se()}}), with
+A \code{SummarizedExperiment} object (see \code{\link[=read_ms_table]{read_ms_table()}}), with
 feature IDs '\if{html}{\out{<prefix>}}_\if{html}{\out{<Alignment ID>}}'.
 }
 \description{
