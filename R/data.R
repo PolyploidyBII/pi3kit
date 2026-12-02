@@ -3,14 +3,15 @@
 #'
 #' Raw abundances of protein groups (DIA-NN) and annotated metabolic
 #' features (MS-DIAL; positive and negative ionization modes) of
-#' *Arabidopsis thaliana* rosettes from two diploid lines (D1: not exposed
-#' to colchicine; D2: exposed to colchicine, but not polyploidized) and
-#' three independent colchicine-induced tetraploid lines (T1-T3), with
-#' three replicates each (ZenoTOF 7600). Zeros indicate missing values.
+#' *Arabidopsis thaliana* rosettes from a diploid line (D; not exposed to
+#' colchicine) and three independent colchicine-induced tetraploid lines
+#' (T1-T3), with three replicates each (ZenoTOF 7600). Zeros indicate
+#' missing values. This is a subset of the original data set, which also
+#' includes a colchicine-exposed diploid line.
 #'
-#' @format A `QFeatures` object with 15 samples and three sets:
+#' @format A `QFeatures` object with 12 samples and three sets:
 #' \describe{
-#'   \item{protein}{3252 protein groups. rowData: protein_names, genes,
+#'   \item{protein}{3243 protein groups. rowData: protein_names, genes,
 #'     agi (AGI code), symbol, description.}
 #'   \item{metab_pos, metab_neg}{Annotated features (positive and negative
 #'     modes). rowData: rt (min), mz, metabolite_name, adduct, formula,
@@ -19,7 +20,8 @@
 #'     identifier used to group features).}
 #' }
 #' colData columns: sample_id, ploidy ('Diploid', 'Tetraploid'), line
-#' (D1, D2, T1-T3), group (e.g., 'Diploid_1'), rep_block (Petri dish).
+#' (D, T1-T3), group ('Diploid', 'Tetraploid_1' to 'Tetraploid_3'),
+#' rep_block (Petri dish).
 #'
 #' @source PI3 consortium (ArabidopsisMS project). See
 #'   `system.file("scripts", "make-data.R", package = "pi3kit")`.

@@ -14,14 +14,14 @@ test_that("EDA functions return expected objects", {
 
 test_that("DA plots are created", {
     res <- fit_limma(se_sim, cons_sim)
-    expect_s3_class(plot_volcano(res$stats), "ggplot")
-    expect_s3_class(plot_da_freq(res$stats), "ggplot")
+    expect_s3_class(plot_volcano(res), "ggplot")
+    expect_s3_class(plot_da_freq(res), "ggplot")
     dd <- test_detection(se_sim, cons_sim, min_n = 2)
     expect_s3_class(plot_dd_freq(dd), "ggplot")
     skip_if_not_installed("ComplexHeatmap")
     skip_if_not_installed("ggplotify")
-    expect_s3_class(plot_upset(res$stats), "ggplot")
-    expect_s3_class(plot_lfc_heatmap(res$stats), "ggplot")
+    expect_s3_class(plot_upset(res), "ggplot")
+    expect_s3_class(plot_lfc_heatmap(res), "ggplot")
     expect_s3_class(plot_sample_cor(sim_se(prop_na = 0)), "ggplot")
     expect_null(plot_upset_sets(list(a = "x")))
 })

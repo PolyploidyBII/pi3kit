@@ -92,7 +92,7 @@ add_da_classes <- function(stats, lfc = log2(1.5), alpha = 0.05) {
 #' 'P + FC' is always a subset of 'P only'.
 #'
 #' @param da_stats A data frame created by [add_da_classes()] (e.g., the
-#'   `stats` element of [fit_limma()] output, or [fit_deseq2()] output).
+#'   output of [fit_limma()] or [fit_deseq2()]).
 #' @param by Grouping columns. Columns not present in `da_stats` are
 #'   ignored.
 #'

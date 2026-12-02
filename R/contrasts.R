@@ -200,6 +200,7 @@ ploidy_contrast <- function(se, test, ref, group_col = "group",
     avg <- function(p) {
         g <- map$group[map$ploidy == p]
         if (length(g) == 0) stop("No groups with ploidy '", p, "'.")
+        if (length(g) == 1) return(paste0("`", g, "`"))
         paste0(
             "(", paste0("`", g, "`", collapse = " + "), ") / ", length(g)
         )

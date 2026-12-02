@@ -43,7 +43,7 @@
 #' down-regulated features in each contrast.
 #'
 #' @param x Either a tidy data frame of DE/DA statistics (as returned by
-#'   [fit_deseq2()] or the `stats` element of [fit_limma()] output), or a
+#'   [fit_limma()] or [fit_deseq2()]), or a
 #'   named list of character vectors (feature IDs). For data frames,
 #'   features are split by the `by` columns and by direction
 #'   (`direction_col`), and 'Unchanged' features are not used as sets.
@@ -158,7 +158,7 @@ run_ora <- function(x, t2g, t2n = NULL, universe = NULL, by = "contrast",
 #' statistic (e.g., moderated t or Wald statistics), for each contrast.
 #'
 #' @param x Either a tidy data frame of DE/DA statistics (as returned by
-#'   [fit_deseq2()] or the `stats` element of [fit_limma()] output), or a
+#'   [fit_limma()] or [fit_deseq2()]), or a
 #'   named list of named numeric vectors (ranking statistics, named by
 #'   feature ID). Data frames are split by the `by` columns, and must have
 #'   unique features within each group.

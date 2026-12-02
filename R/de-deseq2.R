@@ -24,7 +24,7 @@
 #' @param ... Additional arguments passed to [DESeq2::results()].
 #'
 #' @return A data frame with one row per tested gene and contrast (the
-#'   same schema as the `stats` element of [fit_limma()] output, plus
+#'   same schema as [fit_limma()] output, plus
 #'   `baseMean`), with columns:
 #'   - `feature` (character): feature ID (row names of `se`).
 #'   - `contrast` (factor): contrast name, with levels in the order of
