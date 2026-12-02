@@ -10,7 +10,10 @@
 #'
 #' - MS data: ArabidopsisMS project (PI3; A. thaliana diploid and
 #'   colchicine-induced tetraploid lines, ZenoTOF; proteomics with DIA-NN,
-#'   metabolomics with MS-DIAL), expected at `../ArabidopsisMS`.
+#'   metabolomics with MS-DIAL), expected at `../ArabidopsisMS`. Only the
+#'   diploid not exposed to colchicine (D1 in the project, renamed to D)
+#'   and the three tetraploid lines (T1-T3) are included; the
+#'   colchicine-exposed diploid (D2; samples 04-06) is removed.
 #' - RNA-seq data: TranscriptomicsTraining project (PI3; 3' tag RNA-seq of
 #'   A. thaliana genotypes 'C' and 'E' at different ploidy levels, with
 #'   ERCC spike-ins), salmon output on Zenodo (record 22938731).
@@ -27,15 +30,34 @@ p_ms <- normalizePath("../ArabidopsisMS")
 stopifnot(dir.exists(p_ms))
 
 
+# Samples to keep (D1 and T1-T3; D2 is removed) and their new names
+drop_ids <- c("04", "05", "06")
+keep_samples <- function(se) {
+    se <- se[, !colData(se)$sample_id %in% drop_ids]
+    a <- assay(se)
+    se <- se[rowSums(!is.na(a) & a != 0) > 0, ] # detected in kept samples
+    colnames(se) <- sub("^D1_", "D_", colnames(se))
+    se
+}
+
 # 1) ms_ath: QFeatures object with raw MS data -----------------------------
 prot <- readRDS(file.path(p_ms, "products", "result_files", "prot_qf.rds"))
 cd <- colData(prot)[, c("sample_id", "ploidy", "line", "group", "rep_block")]
-se_prot <- prot[["DIANN_raw"]]
+se_prot <- getWithColData(prot, "DIANN_raw")
 rowData(se_prot) <- rowData(se_prot)[, c(
     "protein_names", "genes", "agi", "symbol", "description"
 )]
+se_prot <- keep_samples(se_prot)
 colData(se_prot) <- NULL
 rm(prot); invisible(gc())
+
+cd <- cd[!cd$sample_id %in% drop_ids, ]
+rownames(cd) <- sub("^D1_", "D_", rownames(cd))
+cd$line <- factor(sub("^D1$", "D", cd$line), levels = c("D", "T1", "T2", "T3"))
+cd$group <- factor(sub("^Diploid_1$", "Diploid", cd$group),
+                   levels = c("Diploid", paste0("Tetraploid_", 1:3)))
+cd$ploidy <- droplevels(cd$ploidy)
+cd$rep_block <- droplevels(cd$rep_block)
 
 metab <- readRDS(file.path(p_ms, "products", "result_files", "metab_qf.rds"))
 metab_cols <- c(
@@ -44,9 +66,10 @@ metab_cols <- c(
     "compound_key"
 )
 get_metab <- function(x) {
-    se <- metab[[x]]
+    se <- getWithColData(metab, x)
     se <- se[rowData(se)$annot_level != "none", ] # annotated features only
     rowData(se) <- rowData(se)[, metab_cols]
+    se <- keep_samples(se)
     colData(se) <- NULL
     se
 }
@@ -69,12 +92,13 @@ rm(mm)
 save(ath_mapman, file = "data/ath_mapman.rda", compress = "xz")
 
 
-# 3) Reader fixtures (first 30 features) ------------------------------------
+# 3) Reader fixtures (first 30 features; D2 samples removed) ----------------
 dn <- readxl::read_xlsx(
     file.path(p_ms, "data", "proteomics", "DIA-NN.xlsx"), n_max = 30,
     .name_repair = "minimal"
 )
 names(dn) <- sub(".*\\\\", "", names(dn)) # keep file names only
+dn <- dn[, !grepl("Prot\\.(04|05|06)\\.wiff$", names(dn))]
 utils::write.table(dn, "inst/extdata/diann_pg_matrix.tsv", sep = "\t",
                    row.names = FALSE, quote = FALSE, na = "")
 
@@ -82,6 +106,15 @@ md <- readxl::read_xlsx(
     file.path(p_ms, "data", "metabolomics", "MSDial_ pos.xlsx"),
     col_names = FALSE, n_max = 35, .name_repair = "minimal"
 )
+# Header row with column names is the 5th row (rows 1-4: sample metadata)
+hdr <- unlist(md[5, ])
+md <- md[, !hdr %in% paste0("Ara. polyploidy met.", drop_ids)]
+hdr <- unlist(md[5, ])
+smp <- grep("^Ara\\. polyploidy met\\.", hdr)
+avg <- which(unlist(md[4, ]) %in% c("Average", "Stdev"))
+vals <- apply(md[-(1:5), smp], 2, as.numeric)
+md[-(1:5), avg[1]] <- as.character(rowMeans(vals))
+md[-(1:5), avg[2]] <- as.character(apply(vals, 1, stats::sd))
 utils::write.table(md, "inst/extdata/msdial_pos.tsv", sep = "\t",
                    row.names = FALSE, col.names = FALSE, quote = FALSE,
                    na = "")
