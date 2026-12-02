@@ -1,0 +1,36 @@
+# R CMD check and BiocCheck on the Bioconductor release Docker image
+on:
+  push:
+    branches: [main, devel]
+  pull_request:
+
+name: check-bioc
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:RELEASE_3_22
+    env:
+      R_REMOTES_NO_ERRORS_FROM_WARNINGS: true
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          remotes::install_deps(dependencies = TRUE, upgrade = "never")
+          BiocManager::install(c("BiocCheck", "rcmdcheck"), ask = FALSE,
+                               update = FALSE)
+        shell: Rscript {0}
+
+      - name: R CMD check
+        run: |
+          rcmdcheck::rcmdcheck(args = c("--no-manual", "--timings"),
+                               error_on = "warning", check_dir = "check")
+        shell: Rscript {0}
+
+      - name: BiocCheck
+        run: |
+          BiocCheck::BiocCheck(".", `no-check-bioc-help` = TRUE,
+                               `no-check-bioc-views` = TRUE)
+        shell: Rscript {0}
