@@ -1,0 +1,335 @@
+---
+title: "RNA-seq analyses with pi3kit"
+author:
+- name: Fabricio Almeida-Silva
+  affiliation: PI3 consortium
+date: "`r BiocStyle::doc_date()`"
+package: "`r BiocStyle::pkg_ver('pi3kit')`"
+output:
+  BiocStyle::html_document:
+    toc_float: true
+vignette: >
+  %\VignetteIndexEntry{RNA-seq analyses with pi3kit}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 9,
+                      fig.height = 3.5)
+```
+
+# Introduction
+
+This vignette shows the PI3 workflow for RNA-seq data analysis. Starting
+with matrices of raw read counts per gene, we will demonstrate how to perform
+normalization by transcriptome size (using size factors computed from library
+sizes), and by cell volume (with size factors from spike-in controls), 
+exploratory analyses, differential expression with
+`r BiocStyle::Biocpkg("DESeq2")`, and functional enrichment.
+
+```{r load, message = FALSE}
+library(pi3kit)
+library(DESeq2)
+library(ggplot2)
+```
+
+# Getting to know the example data
+
+The `rnaseq_ath` data set contains gene-level counts (3' tag RNA-seq,
+quantified with _salmon_ and summarized to genes with
+`r BiocStyle::Biocpkg("tximeta")`) of two *A. thaliana* genotypes (C and
+E) at different ploidy levels, including ERCC spike-in controls. 
+
+```{r data}
+# Load the example data set (SummarizedExperiment)
+data(rnaseq_ath)
+
+# Take a look the object's dimensions and sample metadata
+rnaseq_ath
+colData(rnaseq_ath)
+```
+
+As you can see in the show method of the `SummarizedExperiment` class, the
+example data contains a gene expression count matrix with >24,000 genes
+and 25 samples. The `spike_in` column indicates samples with reliable spike-ins.
+
+# Normalization: library size and cell volume
+
+Polyploid cells usually have more transcripts per cell. Normalization by
+library size (e.g., DESeq2's median-of-ratios method) assumes that all
+samples have the same total amount of RNA, so it removes these
+differences, and fold changes describe changes in the *composition* of
+transcriptomes. Normalization with spike-in controls, added in proportion
+to the number of cells, keeps differences in transcriptome size, and fold
+changes describe changes *per cell*.
+
+In PI3, data are analyzed with both approaches, in two separate
+`SummarizedExperiment` objects (spike-ins do not always work for all
+samples, so the spike-in data set usually has fewer samples).
+When normalizing data by library size, size factors are estimated using
+DESeq2's median of ratios method; by cell volume, size factors are estimated 
+from the abundances of spike-in controls. In both cases, the estimated
+size factors are added to the colData variable `sizeFactor`.
+
+The function `split_rnaseq_normalizations()` creates two `SummarizedExperiment`
+with data normalized by the two aforementioned approaches. Features describing
+spike-in controls are identified based on patterns in their IDs (typically IDs
+starting with 'ERCC', as is the case here).
+
+```{r normalization}
+# Create two `SummarizedExperiment` objects with data normalized with each method
+se_list <- split_rnaseq_normalizations(
+    rnaseq_ath, spikein_col = "spike_in", spikein_pattern = "^ERCC"
+)
+se_list
+
+# Check the colData of each object
+lapply(se_list, colData)
+```
+
+Optionally, we can visualize what the estimated size factors look like for
+each normalization approach.
+
+```{r size_factors, fig.height = 3}
+# Create a long data frame with size factors per sample x ploidy x technique
+sf <- do.call(rbind, lapply(names(se_list), function(x) {
+    data.frame(
+        normalization = x, sample = colnames(se_list[[x]]),
+        ploidy = se_list[[x]]$ploidy,
+        sizeFactor = se_list[[x]]$sizeFactor
+    )
+}))
+head(sf)
+
+# Visualize distributions
+ggplot(sf, aes(x = ploidy, y = sizeFactor)) +
+    geom_boxplot(outlier.shape = NA) +
+    geom_jitter(width = 0.1) +
+    facet_wrap(~ normalization, scales = "free_y") +
+    theme_classic()
+```
+
+We can then use the function `filter_low_counts()` to remove genes with 
+low counts in both objects (here, genes with counts <1 in more than half 
+of the samples):
+
+```{r filtering}
+# Filter out genes with less than 1 count in more than 50% of the samples
+se_list <- lapply(se_list, filter_low_counts, min_count = 1, min_prop = 0.5)
+
+se_list
+```
+
+Filtering resulted in the removal of >4,000 genes.
+
+# Exploratory analyses
+
+PCA is performed on variance-stabilized data, using the 10% most variable genes.
+
+```{r pca, fig.height = 3.5}
+vsd <- lapply(se_list, function(x) {
+    vst(DESeqDataSet(x, design = ~ genotype_ploidy), blind = TRUE)
+})
+
+plot_pca(vsd$libsize, color_by = "ploidy", shape_by = "genotype",
+         ntop = 0.1, title = "Library size")
+
+plot_pca(vsd$spikein, color_by = "ploidy", shape_by = "genotype",
+         ntop = 0.1, title = "Spike-in")
+```
+
+# Differential expression
+
+Contrasts can be defined in two ways: (i) by specifying levels of a `colData`
+variable to be compared (syntax: `test - ref`), or (ii) by using the function
+`ploidy_contrast()` to compare all higher-ploidy samples with all
+lower-ploidy samples by pooling across genotypes.
+
+Let's start with the easiest approach, comparing levels of the `genotype_ploidy`
+variable:
+
+```{r contrasts1}
+# Check available `colData` variables
+colData(se_list$libsize)
+
+# Defining test and reference levels based on `genotype_ploidy`
+cons1 <- c(
+    "C4x vs C2x" = "C4x - C2x",
+    "C8x vs C2x" = "C8x - C2x",
+    "E4x vs E2x" = "E4x - E2x"
+)
+cons1
+```
+
+Now, what if we wanted to compare all tetraploids against all diploids, 
+regardless of their genotypes? In that case, we could in principle do the same
+we've done above, but comparing levels of the `ploidy` variable.
+However, since we'd be using two different colData variables (i.e., 
+`genotype_ploidy` and `ploidy`), we'd have to fit DE tests separately, 
+which is not so convenient. If we want to use the same variable 
+(`genotype_ploidy`) for both types of comparisons, we can 
+use `ploidy_contrast()` to pool across genotypes as follows:
+
+```{r contrasts2}
+# Get contrast between ploidy levels, averaged over groups; 4x vs 2x
+cons2 <- ploidy_contrast(
+    se_list$libsize, 
+    test = "4x", ref = "2x",
+    group_col = "genotype_ploidy", 
+    ploidy_col = "ploidy",
+    name = "4x vs 2x"
+)
+
+cons2
+```
+
+What `ploidy_contrast()` does is translate your design choice into a syntax
+the model can understand. If you're well-versed with linear models and can do it
+yourself, you don't need this function. Let's keep the two sets of contrasts 
+into a single object.
+
+```{r combine_contrasts}
+cons <- c(cons1, cons2)
+cons
+```
+
+Once we have the contrasts, we can use `fit_deseq2()` to fit DESeq2 models 
+with one mean per group, using the size factors stored in each object for 
+normalization, and obtain a tidy data frame with gene-wise DE statistics:
+
+```{r deseq2}
+# Fit DE tests with DESeq2
+de_stats <- lapply(
+    se_list, fit_deseq2, contrasts = cons, group_col = "genotype_ploidy"
+)
+lapply(de_stats, head)
+
+# Combine lists into a single data frame
+de_stats <- do.call(rbind, lapply(names(de_stats), function(x) {
+    cbind(dataset = x, de_stats[[x]])
+}))
+head(de_stats)
+```
+
+Once we have this data frame of gene-wise test stats and DE status, we can
+count the number of DE genes per contrast with `count_da()`.
+
+```{r count_da}
+# Count number of DE genes per dataset and contrast
+count_da(de_stats, by = c("dataset", "contrast"))
+```
+
+We can also visualize DE genes in volcano plots and frequency barplots.
+
+```{r de_plots, fig.height = 5}
+# Volcano plot
+plot_volcano(de_stats, title = "Differential expression")
+
+# Barplot of DEG frequencies
+plot_da_freq(de_stats)
+```
+
+Genes that are differentially expressed in multiple contrasts can be
+explored with UpSet plots:
+
+```{r upset, fig.height = 5, fig.width = 8}
+plot_upset(
+    de_stats[de_stats$dataset == "libsize", ],
+    title = "Library size"
+)
+```
+
+# Functional enrichment
+
+Functional enrichment can be tested with two approaches:
+
+1. **Overrepresentation analysis (ORA)**: tests whether a set of genes (e.g., 
+up-regulated genes in contrast C4x vs C2x) is significantly overrepresented
+in genes from a particular pathway/biological process. 
+Available in `run_ora()`.
+
+2. **Rank-based enrichment (or gene set enrichment analysis, GSEA)**: tests
+whether genes from a particular pathway/process are significantly concentrated
+at the top or bottom of a ranked list (typically ranked by test statistic).
+Available in `run_gsea()`.
+
+Here, we will demonstrate how to perform GSEA with genes ranked by Wald 
+statistics, and using MapMan bins (in example data `ath_mapman`) as functional
+annotation. Functional annotation must be passed as a set of two data frames
+typically called `term-to-gene` (i.e., terms/pathways/processes in column 1,
+gene ID in column 2), and `term-to-name` (i.e., terms/pathways/processes in
+column 1, pathway names in column 2). Let's have a look at an example.
+
+```{r mapman_annot}
+# Load the example data with functional annotations
+data(ath_mapman)
+names(ath_mapman)
+lapply(ath_mapman, head)
+```
+
+Next, let's get rank-based enrichment stats with `run_gsea()` for contrast
+'4x vs 2x' (only one contrast for demonstration purposes). `run_gsea()` takes
+the table of DE statistics, ranks genes by Wald statistics (column `stat`),
+and runs GSEA for each group defined by the `by` columns. Here, since we
+have results for two data sets, groups are defined by data set and contrast.
+
+```{r gsea}
+# Extract contrast of interest
+pooled <- de_stats[de_stats$contrast == "4x vs 2x", ]
+
+# Run GSEA
+gsea <- run_gsea(
+    pooled, t2g = ath_mapman$t2g, t2n = ath_mapman$t2n,
+    by = c("dataset", "contrast"), 
+    min_size = 10, max_size = 500
+)
+head(gsea)
+
+# (optional) Remove redundancy based on Jaccard similarity between gene sets
+gsea_nr <- reduce_redundancy(gsea, ath_mapman$t2g, threshold = 0.7)
+head(gsea_nr)
+```
+
+We can then use `plot_nes()` to visualize the top N terms in a heatmap, with
+cells colored by NES and symbols indicating adjusted P-values.
+Note, however, that this type of plot (including enrichment barplots) only
+shows the first few of typically hundreds of terms, so it's a biased
+view of what pathways change.
+
+```{r nes, fig.height = 7, fig.width = 9}
+plot_nes(gsea, top_n = 25)
+```
+
+Similarly, we can use `run_ora()` to test for overrepresentation of MapMan
+bins among up- and down-regulated genes. `run_ora()` also takes the table of
+DE statistics and, for each group defined by the `by` columns, tests genes
+classified as 'Up' and 'Down' in column `regulation` (use
+`direction_col = "regulation_fc"` to also require a minimum fold change).
+By default, all genes tested in each group are used as background
+(argument `universe`).
+
+```{r ora}
+# Run ORA
+ora <- run_ora(
+    pooled, t2g = ath_mapman$t2g, t2n = ath_mapman$t2n,
+    by = c("dataset", "contrast"),
+    min_size = 10, max_size = 500
+)
+
+# Show significant terms
+ora_sig <- ora[ora$padj < 0.05, ]
+head(ora_sig[order(ora_sig$padj), c(
+    "dataset", "contrast", "direction", "name", "GeneRatio", "padj"
+)])
+```
+
+In the spike-in data set, most genes are up-regulated in polyploids (more
+transcripts per cell), so enrichment results describe which functions
+change *more* or *less* than the transcriptome as a whole.
+
+# Session information {.unnumbered}
+
+```{r session_info}
+sessionInfo()
+```
