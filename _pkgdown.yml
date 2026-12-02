@@ -1,0 +1,28 @@
+url: https://polyploidybii.github.io/pi3kit/
+template:
+  bootstrap: 5
+reference:
+- title: Import
+  contents: [starts_with("read_"), make_ms_se, get_set, clean_names, clean_library_name]
+- title: Filtering and normalization
+  contents: [keep_by_group, filter_by_group, filter_low_counts, ref_median_factors,
+             normalize_ref_median, normalize_ms, add_size_factors, split_rnaseq_normalizations]
+- title: Exploratory analyses
+  contents: [pca_data, plot_pca, variance_explained, group_sd, plot_sample_cor, plot_rle]
+- title: Designs, contrasts, and weights
+  contents: [make_design, make_contrast_matrix, pairwise_contrasts, ploidy_contrast,
+             contrast_groups, estimate_weights, check_weights, compare_weights,
+             null_calibration, reml_loglik, replicate_splits]
+- title: Differential abundance and detection
+  contents: [fit_limma, fit_deseq2, n_obs_by_group, add_da_classes, count_da, da_levels,
+             test_detection]
+- title: Sets and enrichment
+  contents: [make_sets, set_order, shared_across_contrasts, shared_terms, run_ora,
+             run_gsea, fry_sets, reduce_redundancy, nes_table]
+- title: Metabolomics
+  contents: [group_by_compound, collapse_to_entities, merge_modes, expand_to_entities,
+             match_features, map_to_biocyc, map_uniprot_to_genes]
+- title: Visualization and reporting
+  contents: [starts_with("plot_"), pi3_palettes, kable_book]
+- title: Data
+  contents: [ms_ath, rnaseq_ath, ath_mapman, sim_se]
