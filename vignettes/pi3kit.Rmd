@@ -1,0 +1,177 @@
+---
+title: "Introduction to pi3kit"
+author:
+- name: Fabricio Almeida-Silva
+  affiliation: PI3 consortium
+date: "`r BiocStyle::doc_date()`"
+package: "`r BiocStyle::pkg_ver('pi3kit')`"
+output:
+  BiocStyle::html_document:
+    toc_float: true
+vignette: >
+  %\VignetteIndexEntry{Introduction to pi3kit}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+# Introduction
+
+The PI3 consortium studies the molecular consequences of polyploidy across
+scales (transcriptome, proteome, metabolome) and model species (plants,
+*Drosophila*, *C. elegans*, and more). Labs associated with PI3 generate
+omics data, which are used to find differentially abundant features,
+explore pathways affected by polyploidy, and integrate results to look
+for commonalities and differences.
+
+`r BiocStyle::Githubpkg("PolyploidyBII/pi3kit")` integrates functionalities 
+that are reused across these analyses, so that they can be shared by PI3
+members instead of being copied across projects. It works with standard
+Bioconductor data structures (`r BiocStyle::Biocpkg("SummarizedExperiment")`
+and `r BiocStyle::Biocpkg("QFeatures")`) and statistical frameworks
+(`r BiocStyle::Biocpkg("limma")` and `r BiocStyle::Biocpkg("DESeq2")`).
+
+# Installation
+
+*pi3kit* is an internal workflow package of the PI3 consortium, and it can be
+installed from GitHub with:
+
+```{r install, eval = FALSE}
+if(!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("PolyploidyBII/pi3kit")
+```
+
+After that, the package can be loaded with:
+
+```{r}
+library(pi3kit)
+```
+
+# Software design notes
+
+## Data structures
+
+- **RNA-seq** data are stored in `SummarizedExperiment` objects with raw
+  counts. Data are usually analyzed in **two separate objects**: one
+  normalized by library size, and one normalized by cell number with
+  spike-in controls (since polyploid cells usually have more transcripts
+  per cell). They are not stored as assays of the same object because
+  spike-ins do not always work for all samples (see
+  `split_rnaseq_normalizations()` and `vignette("rnaseq", package = "pi3kit")`).
+- **MS** data (proteomics, metabolomics) are stored in `QFeatures` objects,
+  with one set per processing step (raw, filtered, log-transformed,
+  normalized, ...). Most functions take a `SummarizedExperiment` (e.g.,
+  `get_set(qf, "protein_norm")`), and functions that add processing steps
+  (`filter_by_group()`, `normalize_ms()`) take a `QFeatures` object and
+  the name of the set (`i`) (see `vignette("ms", package = "pi3kit")`).
+
+## Sample metadata
+
+Sample metadata (colData) should contain a **group** variable (default
+column: `group`), whose levels are the experimental units compared in
+contrasts (e.g., independent lines, or genotype x ploidy combinations),
+and a **ploidy** variable (default column: `ploidy`). All functions have
+arguments (`group_col`, `ploidy_col`) to use other column names.
+
+## Contrasts
+
+Models are fitted with one mean per group (`~ 0 + group`, see
+`make_design()`), and contrasts are specified as a named character vector
+of expressions over group levels:
+
+```{r contrasts}
+groups <- c("Diploid_1", "Diploid_2", "Tetraploid_1", "Tetraploid_2")
+
+# Each tetraploid line vs each diploid line
+cons <- pairwise_contrasts(
+    groups, ref = c("Diploid_1", "Diploid_2"),
+    labels = c(Diploid_1 = "D1", Diploid_2 = "D2", Tetraploid_1 = "T1",
+               Tetraploid_2 = "T2")
+)
+cons
+
+# All tetraploids vs all diploids (written by hand)
+cons <- c(
+    cons,
+    All = "(Tetraploid_1 + Tetraploid_2) / 2 - (Diploid_1 + Diploid_2) / 2"
+)
+make_contrast_matrix(cons, groups)
+```
+
+`ploidy_contrast()` creates the pooled contrast (all groups with one ploidy
+level vs all groups with another) from sample metadata.
+
+## Results
+
+`fit_limma()` and `fit_deseq2()` return a
+tidy data frame of feature-wise statistics with the same columns, which
+makes it easy to combine results across data sets, omics layers, and
+species:
+
+| Column | Description |
+|---|---|
+| `feature` | Feature ID |
+| `contrast` | Contrast name (factor, in the order given) |
+| `logFC` | Log2 fold change |
+| `AveExpr` | Average log2 abundance (limma) or log2(baseMean + 1) (DESeq2) |
+| `stat` | Moderated t (limma) or Wald statistic (DESeq2) |
+| `pval`, `padj` | P-value and adjusted P-value |
+| `regulation` | Up/Down/Unchanged, based on `padj` only |
+| `regulation_fc` | Up/Down/Unchanged, based on `padj` and fold change |
+| `da_class` | Strictest criterion passed (used to color plots) |
+
+# Overview of functions
+
+- **Import (MS)**: `get_set()`, `read_diann_matrix()`,
+  `read_diann_report()`, `read_msdial()`, `read_compound_discoverer()`,
+  `read_sciex()`, `read_pd()`, `read_ms_table()`, `make_ms_se()`
+- **Filtering**: `filter_by_group()`, `keep_by_group()`,
+  `filter_low_counts()`
+- **Normalization**: `normalize_ms()`, `normalize_ref_median()`,
+  `add_size_factors()`, `split_rnaseq_normalizations()`
+- **Exploratory analyses**: `plot_pca()`, `pca_data()`,
+  `variance_explained()`, `group_sd()`, `plot_sample_cor()`, `plot_rle()`
+- **Designs and contrasts**: `make_design()`, `make_contrast_matrix()`,
+  `pairwise_contrasts()`, `ploidy_contrast()`, `contrast_groups()`
+- **limma sample weights**: `check_weights()`, `estimate_weights()`,
+  `compare_weights()`, `null_calibration()`, `reml_loglik()`
+- **Differential abundance/expression**: `fit_limma()`, `fit_deseq2()`,
+  `add_da_classes()`, `count_da()`
+- **Differential detection**: `test_detection()`
+- **Shared features**: `make_sets()`, `shared_across_contrasts()`,
+  `shared_terms()`
+- **Enrichment**: `run_ora()`, `run_gsea()`, `fry_sets()`,
+  `reduce_redundancy()`, `nes_table()`
+- **Metabolomics**: `group_by_compound()`, `collapse_to_entities()`,
+  `merge_modes()`, `expand_to_entities()`, `match_features()`,
+  `map_to_biocyc()`
+- **Protein ID mapping**: `map_uniprot_to_genes()`
+- **Visualization**: `plot_volcano()`, `plot_da_freq()`, `plot_dd_freq()`,
+  `plot_upset()`, `plot_upset_sets()`, `plot_lfc_heatmap()`, `plot_nes()`,
+  `pi3_palettes()`
+- **Reporting**: `kable_book()`
+
+# Example data
+
+- `rnaseq_ath`: gene-level counts (with ERCC spike-ins) of *A. thaliana*
+  genotypes at different ploidy levels.
+- `ms_ath`: raw proteomic (DIA-NN) and metabolomic (MS-DIAL) data of
+  *A. thaliana* diploid and tetraploid lines.
+- `ath_mapman`: MapMan gene sets for *A. thaliana*.
+
+Functional annotation for PI3 model species (GO, InterPro, MapMan, KEGG,
+Cyc databases, and others) is available in the companion data package
+[pi3db](https://github.com/PolyploidyBII/pi3db) (e.g.,
+`pi3db::get_mapman("ath")`), which returns `t2g` and `t2n` tables that can
+be passed directly to `run_ora()`, `run_gsea()`, and `fry_sets()`.
+
+# Session information {.unnumbered}
+
+```{r session_info}
+sessionInfo()
+```
